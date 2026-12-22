@@ -6,6 +6,7 @@ import Ladder from './components/Ladder'
 import Cards from './components/Cards'
 import Dart from './components/Dart'
 import Slot from './components/Slot'
+import Buddy from './components/Buddy'
 
 // เกมสุ่มเลือกคน/จับคู่ (แท็บถัดจากแข่งวิ่ง/ระเบิดเวลา) — เพิ่มเกมใหม่ที่นี่ที่เดียว
 export const MINI = [
@@ -17,5 +18,6 @@ export const MINI = [
   { id: 'cards', label: 'ไพ่คว่ำ', title: 'ไพ่คว่ำ', subtitle: 'ไพ่ชื่อทุกคนถูกคว่ำและสลับ เลือกเปิดสุ่ม หรือเล่นจับคู่ฝึกความจำ', startLabel: 'ไปที่โต๊ะไพ่!', Comp: Cards },
   { id: 'dart', label: 'ปาเป้า', title: 'ปาเป้า', subtitle: 'เป้าแบ่งเป็นช่องชื่อแต่ละคน ลูกดอกส่ายนิดหน่อยให้ผลสุ่ม', startLabel: 'ไปที่เป้า!', Comp: Dart },
   { id: 'slot', label: 'สล็อต', title: 'สล็อตแมชชีน', subtitle: 'ดึงคันโยก 3 รีล ได้ประโยคตลก ๆ เช่น มิ้นท์ – ร้องเพลง – 1 นาที', startLabel: 'ไปที่ตู้สล็อต!', Comp: Slot },
+  { id: 'buddy', label: 'บัดดี้', title: 'จับบัดดี้', subtitle: 'สุ่มจับคู่หรือทีมให้เพื่อน เลือกได้ว่าอยากให้กลุ่มละกี่คน', startLabel: 'ไปจับบัดดี้!', Comp: Buddy },
 ]
 export const MINI_BY_ID = Object.fromEntries(MINI.map((m) => [m.id, m]))
