@@ -184,7 +184,7 @@ function HostApp() {
                 registerPass={(fn) => { passHandler.current = fn; return () => { passHandler.current = null } }} />
         </div>
       )}
-      {MINI_BY_ID[screen] && (() => { const { Comp } = MINI_BY_ID[screen]; return <Comp key={screen} players={players} onBack={() => setScreen('setup')} room={!!room} onNet={setMiniNet} registerHandler={registerHandler} /> })()}
+      {MINI_BY_ID[screen] && (() => { const { Comp } = MINI_BY_ID[screen]; return <Comp key={screen} players={players} onBack={() => setScreen('setup')} room={!!room} onNet={setMiniNet} registerHandler={registerHandler} send={(t, d) => net.current?.send(t, d)} /> })()}
       {screen === 'race' && (
         <div className="h-dvh">
           <Race key={raceKey} players={racers} round={history.length + 1} eliminating={history.length > 0}

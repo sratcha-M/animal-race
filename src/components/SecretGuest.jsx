@@ -1,0 +1,77 @@
+import { useEffect, useState } from 'react'
+import Animal from './Animal'
+import { DAYS } from './Secret'
+
+const shell = 'booth booth-bg min-h-dvh px-4 py-6'
+
+// หน้าจอมือถือของบัดดี้ลับ: เห็นเฉพาะของตัวเอง (บัดดี้ ภารกิจ คำทาย ผลเฉลย)
+export default function SecretGuest({ g, priv, me, players, send }) {
+  const [show, setShow] = useState(false)
+  const [pick, setPick] = useState('')
+  const [sent, setSent] = useState(null)
+  const round = priv?.round
+
+  // จับฉลากใหม่ = เริ่มรอบใหม่ เคลียร์คำทายของรอบเดิม
+  useEffect(() => { setSent(null); setPick(''); setShow(false) }, [round])
+
+  const others = players.filter((p) => p.id !== me)
+  const nameOf = (id) => players.find((p) => p.id === id)?.name ?? '-'
+  const empty = !priv?.buddy && !priv?.mission && !priv?.reveal
+
+  return (
+    <main className={`${shell} flex flex-col items-center gap-4 text-center`}>
+      <h1 className="booth-title text-3xl text-[#24405a]">บัดดี้ลับ</h1>
+      {empty && <p className="text-[#4f6a82]">รอเจ้าของห้องจับฉลาก...</p>}
+
+      {priv?.buddy && (
+        <div className="t-card w-full max-w-xs p-4">
+          <div className="text-sm font-semibold text-[#1f8f80]">บัดดี้ลับของคุณ</div>
+          {show ? (
+            <>
+              <div className="mx-auto mt-2 w-32"><Animal animal={priv.buddy.animal} /></div>
+              <div className="text-3xl font-extrabold text-[#24405a]">{priv.buddy.name}</div>
+              <button type="button" onClick={() => setShow(false)} className="t-btn t-ghost mt-3 w-full px-4 py-2 text-sm">ซ่อน</button>
+            </>
+          ) : (
+            <button type="button" onClick={() => setShow(true)} className="t-btn t-yellow mt-3 w-full px-4 py-4 text-xl font-extrabold">เปิดดู</button>
+          )}
+          <p className="mt-2 text-xs text-[#4f6a82]">ห้ามบอกใคร จนกว่าจะถึงวันเฉลย</p>
+        </div>
+      )}
+
+      {priv?.mission && (
+        <div className="t-card w-full max-w-xs p-4">
+          <div className="booth-title text-xl text-[#24405a]">Day {priv.mission.day}: {DAYS[priv.mission.day - 1]?.title}</div>
+          <p className="mt-1 font-bold text-[#24405a]">{priv.mission.text}</p>
+        </div>
+      )}
+
+      {g?.stage === 'guess' && priv?.buddy && (
+        sent ? (
+          <p className="font-bold text-[#1f8f80]">ส่งคำทายแล้ว: {nameOf(sent)} รอเฉลย</p>
+        ) : (
+          <div className="flex w-full max-w-xs flex-col gap-2">
+            <div className="font-bold text-[#24405a]">คิดว่าบัดดี้ของคุณคือใคร?</div>
+            <select value={pick} onChange={(e) => setPick(e.target.value)}
+                    className="rounded-xl border-[3px] border-[#24405a] bg-white px-3 py-2 font-bold text-[#24405a]">
+              <option value="">— เลือก —</option>
+              {others.map((q) => <option key={q.id} value={q.id}>{q.name}</option>)}
+            </select>
+            <button type="button" disabled={!pick} onClick={() => { send('secret-guess', { id: pick }); setSent(pick) }}
+                    className="t-btn t-yellow px-4 py-3 text-lg font-extrabold disabled:opacity-50">ส่งคำทาย</button>
+          </div>
+        )
+      )}
+
+      {priv?.reveal && (
+        <div className="t-card w-full max-w-xs p-4">
+          <div className="text-sm text-[#4f6a82]">บัดดี้จริงของคุณคือ</div>
+          <div className="booth-title text-3xl text-[#24405a]">{priv.reveal.buddy}</div>
+          <div className={`mt-2 font-bold ${priv.reveal.ok ? 'text-[#1f8f80]' : 'text-[#e0466e]'}`}>
+            {priv.reveal.guess ? `คุณทาย ${priv.reveal.guess} ${priv.reveal.ok ? '✓ ถูกต้อง!' : '✗'}` : 'คุณยังไม่ได้ทาย'}
+          </div>
+        </div>
+      )}
+    </main>
+  )
+}

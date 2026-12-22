@@ -26,6 +26,7 @@ export default function GuestApp({ code }) {
   const [state, setState] = useState(null)
   const [hostSeen, setHostSeen] = useState(0)
   const [kicked, setKicked] = useState(false)
+  const [priv, setPriv] = useState(null) // ข้อมูลส่วนตัวของเกมบัดดี้ลับ (เห็นเฉพาะของตัวเอง)
   const [closed, setClosed] = useState(false)
   const [now, setNow] = useState(Date.now())
   const net = useRef(null)
@@ -36,6 +37,7 @@ export default function GuestApp({ code }) {
         if (m.type === 'state') { setState(m.data); setHostSeen(Date.now()); setClosed(false) }
         if (m.type === 'kick' && m.data?.id === me) setKicked(true)
         if (m.type === 'closed') setClosed(true)
+        if (m.type === 'secret-give' && m.data?.to === me) setPriv(m.data.payload)
       },
       onPeers: (ps) => { if (ps.some((p) => p.role === 'host')) setHostSeen(Date.now()) },
     })
@@ -63,6 +65,9 @@ export default function GuestApp({ code }) {
     setAnimal(id)
     if (joined) net.current.track({ role: 'guest', name: cleanName(name).trim(), animal: id })
   }
+
+  // เข้าห้องแล้วขอข้อมูลส่วนตัวของเกมบัดดี้ลับ (เผื่อเข้ามาทีหลังตอนจับฉลากไปแล้ว)
+  useEffect(() => { if (joined) net.current?.send('secret-ask', {}) }, [joined])
 
   const hostAlive = now - hostSeen < 7000
 
@@ -146,7 +151,7 @@ export default function GuestApp({ code }) {
   }
   // เกมย่อยอื่น ๆ (วงล้อ ตู้คีบ ลูกโป่ง บันไดงู ไพ่ ปาเป้า สล็อต): เพื่อนกดสั่งจากมือถือได้
   if (MINI_BY_ID[s.screen]) {
-    return <MiniGuest game={s.screen} title={MINI_BY_ID[s.screen].title} g={s.mini} me={me} mine={mine} players={s.players} send={(type, data) => net.current.send(type, data ?? {})} />
+    return <MiniGuest game={s.screen} title={MINI_BY_ID[s.screen].title} g={s.mini} me={me} mine={mine} players={s.players} priv={priv} send={(type, data) => net.current.send(type, data ?? {})} />
   }
   // แข่งวิ่ง
   if (s.screen === 'race') {

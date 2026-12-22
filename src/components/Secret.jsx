@@ -1,11 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Shell, BigButton, Choice } from './MiniShell'
-import Animal from './Animal'
 import { shuffle, randInt } from '../lib/rand'
 import { beep } from '../lib/sound'
-import { load, save } from '../lib/storage'
-
-const KEY = 'animal-race:secret'
+import { useMiniNet } from '../lib/useMiniNet'
 
 // ภารกิจประจำวัน (แต่ละวันมีหลายรูปแบบ ระบบจะสุ่มให้แต่ละคนคนละแบบ)
 export const DAYS = [
@@ -35,53 +32,95 @@ export const DAYS = [
   ] },
   { title: 'Final Guess', task: 'ทายว่าใครคือบัดดี้ของตัวเอง', variants: [] },
 ]
-const DAY_LABELS = [{ k: 1, label: 'Day 1' }, { k: 2, label: 'Day 2' }, { k: 3, label: 'Day 3' }, { k: 4, label: 'Day 4' }, { k: 5, label: 'Day 5' }]
+const DAY_LABELS = [{ k: 1, label: 'Day 1' }, { k: 2, label: 'Day 2' }, { k: 3, label: 'Day 3' }, { k: 4, label: 'Day 4' }]
 const SECTIONS = [{ k: 'draw', label: 'จับฉลาก' }, { k: 'mission', label: 'ภารกิจ' }, { k: 'guess', label: 'ทายบัดดี้' }]
 
-export default function Secret({ players, onBack }) {
+// ข้อมูลส่วนตัวที่ส่งไปที่มือถือของแต่ละคนเท่านั้น (ไม่มีชื่อบัดดี้ของคนอื่น)
+export function buildPriv(pid, { map, byId, round, mission, guesses, revealed }) {
+  const buddyId = map?.[pid]
+  const buddy = buddyId ? byId[buddyId] : null
+  const text = mission ? DAYS[mission.day - 1]?.variants[mission.pick[pid]] : null
+  const guessId = guesses?.[pid]
+  return {
+    round,
+    buddy: buddy ? { name: buddy.name, animal: buddy.animal } : null,
+    mission: text ? { day: mission.day, text } : null,
+    reveal: revealed && buddy ? { buddy: buddy.name, guess: guessId ? byId[guessId]?.name ?? null : null, ok: guessId === buddyId } : null,
+  }
+}
+
+export default function Secret({ players, onBack, room, onNet, registerHandler, send }) {
   const n = players.length
   // ลายเซ็นของรายชื่อ: ถ้ามีคนเข้า/ออก การจับฉลากเดิมจะใช้ไม่ได้
   const sig = players.map((p) => p.id).sort().join(',')
-  const [store, setStore] = useState(() => load(KEY, {}))
-  const update = (patch) => setStore((s) => { const next = { ...s, ...patch }; save(KEY, next); return next })
-
-  const draw = store.sig === sig && store.draw && Object.keys(store.draw).length === n ? store.draw : null
   const byId = Object.fromEntries(players.map((p) => [p.id, p]))
+  const allPhones = n >= 2 && players.every((p) => p.remote)
+
+  // เก็บไว้ในความจำของห้องนี้เท่านั้น (ไม่บันทึกลงเครื่อง) และไม่แสดงบนจอนี้
+  const [round, setRound] = useState(0)
+  const [draw, setDraw] = useState(null)     // { sig, map: { คนให้: บัดดี้ } }
+  const [picks, setPicks] = useState(null)   // { sig, day, pick: { id: index ของภารกิจ } }
+  const [guesses, setGuesses] = useState({}) // { id: id ของคนที่ทาย }
+  const [stage, setStage] = useState('draw') // draw | guess | reveal
   const [section, setSection] = useState('draw')
   const [day, setDay] = useState(1)
-  const [peek, setPeek] = useState(null)     // คนที่กำลังเปิดดูบัดดี้ของตัวเอง (ซ่อนทันทีเมื่อกดซ่อน)
-  const [revealed, setRevealed] = useState(false)
-  const [copied, setCopied] = useState(false)
 
-  // จับฉลาก: สุ่มลำดับทุกคนแล้วให้แต่ละคนเป็นบัดดี้ของคนถัดไป จึงไม่มีใครได้ตัวเอง และทุกคนได้บัดดี้ 1 คนพอดี
+  const drawOk = Boolean(draw && draw.sig === sig)
+  const map = drawOk ? draw.map : null
+  const mission = picks && picks.sig === sig ? picks : null
+  const revealed = drawOk && stage === 'reveal'
+  const ctx = { map, byId, round, mission, guesses, revealed }
+
+  // ส่งข้อมูลส่วนตัวให้มือถือแต่ละเครื่องเมื่อมีอะไรเปลี่ยน
+  useEffect(() => {
+    if (!send || !allPhones) return
+    players.forEach((p) => send('secret-give', { to: p.id, payload: buildPriv(p.id, ctx) }))
+  }, [draw, picks, guesses, stage, round, sig]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // สถานะที่ส่งให้มือถือ: ไม่มีชื่อบัดดี้ ใช้แค่บอกขั้นตอนและรอบ
+  useMiniNet({ onNet, registerHandler },
+    { stage: drawOk ? stage : 'draw', round: drawOk ? round : 0 },
+    {
+      // มือถือเครื่องที่เข้าทีหลังขอข้อมูลของตัวเอง
+      'secret-ask': (from) => {
+        if (drawOk && byId[from] && send) send('secret-give', { to: from, payload: buildPriv(from, ctx) })
+      },
+      'secret-guess': (from, data) => {
+        if (stage === 'guess' && byId[from] && data?.id && byId[data.id] && data.id !== from) setGuesses((g) => ({ ...g, [from]: data.id }))
+      },
+    })
+
   const doDraw = () => {
     const ids = shuffle(players.map((p) => p.id))
-    const d = {}
-    ids.forEach((id, i) => { d[id] = ids[(i + 1) % ids.length] })
-    update({ sig, draw: d, guesses: {} })
-    setRevealed(false)
+    const m = {}
+    ids.forEach((id, i) => { m[id] = ids[(i + 1) % ids.length] }) // วงกลม: ไม่มีใครได้ตัวเอง และทุกคนได้บัดดี้ 1 คน
+    setDraw({ sig, map: m })
+    setGuesses({})
+    setStage('draw')
+    setRound((r) => r + 1)
     beep(600, 0.08, 'triangle')
   }
   const redraw = () => { if (window.confirm('จับฉลากใหม่? ผลเดิมและคำทายจะถูกลบ')) doDraw() }
 
-  // ภารกิจของวันนั้น: สุ่มแบบให้แต่ละคนคนละรูปแบบ เก็บไว้จนกว่าจะกดสุ่มใหม่
   const dayInfo = DAYS[day - 1]
-  const missionPick = store.missions?.[day]?.sig === sig ? store.missions[day].pick : null
   const rollMissions = () => {
     const pick = Object.fromEntries(players.map((p) => [p.id, randInt(dayInfo.variants.length)]))
-    update({ missions: { ...(store.missions ?? {}), [day]: { sig, pick } } })
+    setPicks({ sig, day, pick })
     beep(500, 0.08, 'triangle')
   }
-  const missionText = (pid) => dayInfo.variants[missionPick[pid]] ?? ''
-  const copyMissions = async () => {
-    const text = `${dayInfo.title} — ${dayInfo.task}\n` + players.map((p) => `${p.name}: ${missionText(p.id)}`).join('\n')
-    try { await navigator.clipboard.writeText(text); setCopied(true); setTimeout(() => setCopied(false), 1500) } catch { /* ignore */ }
-  }
 
-  // ทายบัดดี้: ผู้เล่นแต่ละคนเลือกว่าคิดว่าบัดดี้คือใคร
-  const guesses = store.guesses ?? {}
-  const setGuess = (pid, gid) => update({ guesses: { ...guesses, [pid]: gid } })
-  const correct = draw ? players.filter((p) => guesses[p.id] && guesses[p.id] === draw[p.id]).length : 0
+  const guessCount = Object.keys(guesses).filter((id) => byId[id]).length
+  const correct = drawOk ? players.filter((p) => guesses[p.id] && guesses[p.id] === map[p.id]).length : 0
+
+  if (!room) {
+    return (
+      <Shell title="บัดดี้ลับ" right={`${n} คน`} onBack={onBack}>
+        <p className="mt-6 text-center text-lg font-bold text-[#24405a]">บัดดี้ลับเล่นผ่านโหมดชวนเพื่อนเท่านั้น</p>
+        <p className="mt-2 text-center text-sm text-[#4f6a82]">ให้เปิดห้องชวนเพื่อนก่อน แล้วให้ทุกคนเข้าจากมือถือของตัวเอง</p>
+        <div className="mt-4"><BigButton onClick={onBack}>กลับไปเปิดห้อง</BigButton></div>
+      </Shell>
+    )
+  }
 
   if (n < 2) {
     return (
@@ -92,7 +131,7 @@ export default function Secret({ players, onBack }) {
     )
   }
 
-  const peekTarget = peek && draw ? byId[draw[peek]] : null
+  const phoneless = players.filter((p) => !p.remote).length
 
   return (
     <Shell title="บัดดี้ลับ" right={`${n} คน`} onBack={onBack}>
@@ -101,20 +140,13 @@ export default function Secret({ players, onBack }) {
 
         {section === 'draw' && (
           <>
-            <p className="text-center text-sm text-[#4f6a82]">ทุกคนจะได้บัดดี้ลับ 1 คน และจะไม่ได้เป็นบัดดี้ของตัวเอง ให้แต่ละคนกด "เปิดดู" ทีละคนบนเครื่องของตัวเอง</p>
-            {!draw ? (
-              <BigButton onClick={doDraw}>จับฉลากเลย!</BigButton>
+            <p className="text-center text-sm text-[#4f6a82]">บัดดี้จะส่งไปที่มือถือของแต่ละคน จอนี้จะไม่แสดงว่าใครเป็นบัดดี้ของใคร</p>
+            {!allPhones && <p className="text-center text-sm font-bold text-[#e0466e]">ทุกคนต้องเข้าห้องจากมือถือ (ยังมี {phoneless} คนที่ไม่ได้เข้าจากมือถือ)</p>}
+            {!drawOk ? (
+              <BigButton onClick={doDraw} disabled={!allPhones}>จับฉลากเลย!</BigButton>
             ) : (
               <>
-                <div className="grid gap-2 sm:grid-cols-2">
-                  {players.map((p) => (
-                    <div key={p.id} className="t-card flex items-center gap-3 p-2">
-                      <div className="w-14 shrink-0"><Animal animal={p.animal} /></div>
-                      <span className="min-w-0 flex-1 truncate font-bold text-[#24405a]">{p.name}</span>
-                      <button type="button" onClick={() => setPeek(p.id)} className="t-btn t-yellow shrink-0 px-3 py-2 text-sm">เปิดดู</button>
-                    </div>
-                  ))}
-                </div>
+                <p className="text-center font-bold text-[#1f8f80]">ส่งบัดดี้ไปที่มือถือทุกเครื่องแล้ว</p>
                 <button type="button" onClick={redraw} className="t-btn t-ghost px-4 py-2 text-sm">จับฉลากใหม่</button>
               </>
             )}
@@ -123,90 +155,45 @@ export default function Secret({ players, onBack }) {
 
         {section === 'mission' && (
           <>
-            <Choice label="วัน" options={DAY_LABELS} value={day} onChange={(d) => setDay(d)} cols={5} />
+            <Choice label="วัน" options={DAY_LABELS} value={day} onChange={(d) => setDay(d)} cols={4} />
             <div className="t-card p-4 text-center">
               <div className="booth-title text-2xl text-[#24405a]">Day {day}: {dayInfo.title}</div>
               <p className="mt-1 font-bold text-[#24405a]/80">{dayInfo.task}</p>
             </div>
-            {day === 5 ? (
-              <p className="text-center text-sm text-[#4f6a82]">วันสุดท้ายให้ไปที่แท็บ "ทายบัดดี้"</p>
-            ) : !missionPick ? (
-              <BigButton onClick={rollMissions}>สุ่มภารกิจ!</BigButton>
-            ) : (
-              <>
-                <ul className="grid gap-2 sm:grid-cols-2">
-                  {players.map((p) => (
-                    <li key={p.id} className="t-card flex items-start gap-3 p-2">
-                      <div className="w-12 shrink-0"><Animal animal={p.animal} /></div>
-                      <div className="min-w-0 flex-1">
-                        <div className="truncate font-bold text-[#24405a]">{p.name}</div>
-                        <div className="text-sm text-[#4f6a82]">{missionText(p.id)}</div>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-                <div className="flex gap-2">
-                  <button type="button" onClick={rollMissions} className="t-btn t-ghost flex-1 px-4 py-2 text-sm">สุ่มใหม่</button>
-                  <button type="button" onClick={copyMissions} className="t-btn t-yellow flex-1 px-4 py-2 text-sm">{copied ? 'คัดลอกแล้ว!' : 'คัดลอกไปวางในดิสคอร์ด'}</button>
-                </div>
-              </>
-            )}
+            <BigButton onClick={rollMissions} disabled={!allPhones}>สุ่มภารกิจวันนี้</BigButton>
+            {mission && <p className="text-center font-bold text-[#1f8f80]">ส่งภารกิจของ Day {mission.day} ไปที่มือถือทุกเครื่องแล้ว</p>}
+            <p className="text-center text-sm text-[#4f6a82]">ภารกิจของแต่ละคนจะแสดงที่มือถือของคนนั้นเท่านั้น</p>
           </>
         )}
 
         {section === 'guess' && (
-          !draw ? (
-            <p className="text-center text-[#4f6a82]">ต้องจับฉลากก่อน แล้วค่อยมาทายตอนวันสุดท้าย</p>
-          ) : (
+          !drawOk ? (
+            <p className="text-center text-[#4f6a82]">ต้องจับฉลากก่อน แล้วค่อยเปิดให้ทายตอนวันสุดท้าย</p>
+          ) : stage === 'draw' ? (
+            <BigButton onClick={() => setStage('guess')}>เปิดให้ทายบัดดี้</BigButton>
+          ) : stage === 'guess' ? (
             <>
-              <p className="text-center text-sm text-[#4f6a82]">ให้แต่ละคนเลือกว่าคิดว่าบัดดี้ของตัวเองคือใคร เสร็จแล้วกด "เฉลย"</p>
-              <ul className="grid gap-2 sm:grid-cols-2">
-                {players.map((p) => (
-                  <li key={p.id} className="t-card flex items-center gap-2 p-2">
-                    <span className="min-w-0 flex-1 truncate font-bold text-[#24405a]">{p.name}</span>
-                    <select value={guesses[p.id] ?? ''} onChange={(e) => setGuess(p.id, e.target.value)}
-                            className="max-w-[45%] rounded-xl border-[3px] border-[#24405a] bg-white px-2 py-1 font-bold text-[#24405a]">
-                      <option value="">— เลือก —</option>
-                      {players.filter((q) => q.id !== p.id).map((q) => <option key={q.id} value={q.id}>{q.name}</option>)}
-                    </select>
-                  </li>
-                ))}
-              </ul>
-              {!revealed ? (
-                <BigButton onClick={() => { setRevealed(true); beep(880, 0.2, 'triangle', 0.08) }}>เฉลย!</BigButton>
-              ) : (
-                <div className="t-card p-3">
-                  <div className="booth-title mb-2 text-center text-2xl text-[#24405a]">ทายถูก {correct} / {n} คน</div>
-                  <ul className="flex flex-col gap-1 text-sm">
-                    {players.map((p) => {
-                      const ok = guesses[p.id] && guesses[p.id] === draw[p.id]
-                      return (
-                        <li key={p.id} className="flex justify-between gap-2 text-[#24405a]">
-                          <span className="truncate">{p.name} → {byId[draw[p.id]].name}</span>
-                          <span className={ok ? 'font-bold text-[#1f8f80]' : 'font-bold text-[#e0466e]'}>{ok ? '✓' : `ทาย: ${guesses[p.id] ? byId[guesses[p.id]]?.name : '-'}`}</span>
-                        </li>
-                      )
-                    })}
-                  </ul>
-                  <button type="button" onClick={() => setRevealed(false)} className="t-btn t-ghost mt-3 w-full px-4 py-2 text-sm">ซ่อนเฉลย</button>
-                </div>
-              )}
+              <p className="text-center font-bold text-[#24405a]">ส่งคำทายแล้ว {guessCount} / {n} คน</p>
+              <BigButton onClick={() => { setStage('reveal'); beep(880, 0.2, 'triangle', 0.08) }}>เฉลย!</BigButton>
             </>
+          ) : (
+            <div className="t-card p-3">
+              <div className="booth-title mb-2 text-center text-2xl text-[#24405a]">ทายถูก {correct} / {n} คน</div>
+              <ul className="flex flex-col gap-1 text-sm">
+                {players.map((p) => {
+                  const ok = guesses[p.id] && guesses[p.id] === map[p.id]
+                  return (
+                    <li key={p.id} className="flex justify-between gap-2 text-[#24405a]">
+                      <span className="truncate">{p.name} → {byId[map[p.id]].name}</span>
+                      <span className={ok ? 'font-bold text-[#1f8f80]' : 'font-bold text-[#e0466e]'}>{ok ? '✓' : guesses[p.id] ? `ทาย: ${byId[guesses[p.id]].name}` : '-'}</span>
+                    </li>
+                  )
+                })}
+              </ul>
+            </div>
           )
         )}
       </div>
-
-      {peekTarget && (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-[#24405a]/40 p-4">
-          <div className="t-modal pop w-full max-w-sm p-6 text-center">
-            <div className="text-lg font-semibold text-[#1f8f80]">{byId[peek].name} · บัดดี้ลับของคุณคือ</div>
-            <div className="mx-auto w-40"><Animal animal={peekTarget.animal} /></div>
-            <h3 className="text-4xl font-extrabold text-[#24405a]">{peekTarget.name}</h3>
-            <p className="mt-2 text-sm text-[#4f6a82]">ห้ามบอกใคร จนกว่าจะถึงวันเฉลย</p>
-            <button type="button" onClick={() => setPeek(null)} className="t-btn t-pink mt-4 w-full px-4 py-3 text-lg font-bold">ซ่อนแล้ว</button>
-          </div>
-        </div>
-      )}
     </Shell>
   )
 }
