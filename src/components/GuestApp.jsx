@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Animal from './Animal'
 import BombSvg from './BombSvg'
-import { ANIMALS, animalById } from '../game/constants'
+import { ANIMALS, MAX_PLAYERS, animalById } from '../game/constants'
 import { openRoom, newId } from '../lib/net'
 import { cleanName, nameTaken } from '../lib/name'
 import { MINI_BY_ID } from '../games'
@@ -73,7 +73,7 @@ export default function GuestApp({ code }) {
   if (!joined || !mine) {
     const nameOk = cleanName(name).trim().length > 0
     const dupe = nameOk && nameTaken(name, state?.players ?? [], me)
-    const full = state && state.players.length >= 8 && !mine
+    const full = state && state.players.length >= MAX_PLAYERS && !mine
     return (
       <main className={shell}>
         <div className="mx-auto max-w-md">
@@ -105,7 +105,7 @@ export default function GuestApp({ code }) {
           </div>
           <button onClick={join} disabled={!nameOk || dupe || !animal || full}
                   className="t-btn t-yellow mt-5 w-full px-6 py-4 text-2xl font-extrabold disabled:opacity-40">
-            {full ? 'ห้องเต็มแล้ว (8 คน)' : joined && !mine ? 'กำลังเข้าห้อง...' : 'เข้าห้อง!'}
+            {full ? `ห้องเต็มแล้ว (${MAX_PLAYERS} คน)` : joined && !mine ? 'กำลังเข้าห้อง...' : 'เข้าห้อง!'}
           </button>
         </div>
       </main>

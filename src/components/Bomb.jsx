@@ -170,7 +170,7 @@ export default function Bomb({ players, onBack, onNet, registerPass }) {
   const hp = pos(holder, 22)
   const holderP = active[holder]
   const nextP = active[(holder + 1) % n]
-  const size = n <= 4 ? 22 : n <= 6 ? 19 : 16
+  const size = n <= 4 ? 22 : n <= 6 ? 19 : n <= 8 ? 16 : 13
 
   return (
     <div className={`mx-auto flex min-h-full w-full max-w-2xl flex-col px-4 py-4 lg:max-w-6xl ${phase === 'boom' ? 'boom-shake' : ''}`}>
@@ -203,7 +203,7 @@ export default function Bomb({ players, onBack, onNet, registerPass }) {
                   <div className={`rounded-full p-1 ${isHolder ? 'bg-[#ffd0dc] ring-4 ring-[#ff6f91]' : ''}`}>
                     <Animal animal={p.animal} number={p.num} running={isHolder} />
                   </div>
-                  <div className={`mx-auto mt-1 max-w-[140%] truncate rounded-full border-2 border-[#24405a] px-2 py-0.5 text-xs font-bold sm:text-sm ${isHolder ? 'bg-[#ff6f91] text-white' : 'bg-white text-[#24405a]'}`}>
+                  <div className={`relative left-1/2 mt-1 w-max max-w-[165%] -translate-x-1/2 truncate rounded-full border-2 border-[#24405a] px-2 py-0.5 text-xs font-bold sm:text-sm ${isHolder ? 'bg-[#ff6f91] text-white' : 'bg-white text-[#24405a]'}`}>
                     {p.name}
                   </div>
                 </button>

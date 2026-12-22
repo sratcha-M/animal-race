@@ -5,6 +5,7 @@ import Results from './components/Results'
 import Summary from './components/Summary'
 import Bomb from './components/Bomb'
 import { MINI, MINI_BY_ID } from './games'
+import { HOW_TO } from './game/howTo'
 import RoomPanel from './components/RoomPanel'
 import GuestApp from './components/GuestApp'
 import { load, save } from './lib/storage'
@@ -166,6 +167,7 @@ function HostApp() {
             <RoomPanel room={room} guests={guests.length} onOpen={openHostRoom} onClose={closeHostRoom} />
           </>}
           poster={POSTERS[tab] ?? null}
+          howTo={HOW_TO[tab] ?? HOW_TO.race}
           {...(tab === 'bomb'
             ? { title: 'ระเบิดเวลา', subtitle: 'ส่งระเบิดต่อกันไปเรื่อย ๆ ระเบิดอยู่ในมือใครตอนตูม คนนั้นโดน!', startLabel: 'ไปเล่นระเบิดเวลา!',
                 onStart: () => { trimNames(); setBombNet(null); setScreen('bomb') } }

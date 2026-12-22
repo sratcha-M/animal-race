@@ -93,7 +93,7 @@ export default function Dart({ players, onBack, onNet, registerHandler }) {
     { 'dart-throw': () => { if (!winner) throwDart() } })
 
   const parity = (i) => (n % 2 === 1 && i === n - 1 ? 2 : i % 2)
-  const short = (name) => (name.length > (n > 6 ? 7 : 9) ? `${name.slice(0, n > 6 ? 6 : 8)}…` : name)
+  const short = (name) => (name.length > (n > 8 ? 6 : n > 6 ? 7 : 9) ? `${name.slice(0, n > 8 ? 5 : n > 6 ? 6 : 8)}…` : name)
 
   const side = (
     <>
@@ -153,7 +153,7 @@ export default function Dart({ players, onBack, onNet, registerHandler }) {
                 <path d={wedge(a0, a1, 50, 56)} fill={RING[k]} />
                 {/* ชื่อบนวงดำ: วางตามแนวสัมผัสวงกลม */}
                 <g transform={`rotate(${bottom ? mid + 180 : mid} ${C} ${C})`}>
-                  <text x={C} y={bottom ? C + (R_EDGE + R_NAME) / 2 + 4 : C - (R_EDGE + R_NAME) / 2 + 4} textAnchor="middle" fontSize={n > 6 ? 10 : 12} fontWeight="800" fill="#fff" fontFamily="Kanit, sans-serif">{short(p.name)}</text>
+                  <text x={C} y={bottom ? C + (R_EDGE + R_NAME) / 2 + 4 : C - (R_EDGE + R_NAME) / 2 + 4} textAnchor="middle" fontSize={n > 8 ? 8.5 : n > 6 ? 10 : 12} fontWeight="800" fill="#fff" fontFamily="Kanit, sans-serif">{short(p.name)}</text>
                 </g>
               </g>
             )
@@ -207,4 +207,4 @@ export default function Dart({ players, onBack, onNet, registerHandler }) {
       {winner && <ResultModal label="ลูกดอกปักที่" winner={winner} n={n} againLabel="ปาอีกรอบ" onAgain={again} onEliminate={eliminate} onBack={onBack} />}
     </Shell>
   )
-}
+}

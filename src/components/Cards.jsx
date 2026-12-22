@@ -29,7 +29,7 @@ export default function Cards({ players, onBack, onNet, registerHandler }) {
   useEffect(() => () => { run.current = -1 }, [])
 
   const m = deck.length || (mode === 'match' ? n * 2 : n)
-  const cols = Math.min(4, m)
+  const cols = m > 16 ? 5 : Math.min(4, m)
   const rows = Math.ceil(m / cols)
 
   const start = async () => {

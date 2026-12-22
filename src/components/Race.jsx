@@ -134,7 +134,7 @@ export default function Race({ players, round = 1, eliminating = false, onFinish
           </>
         )}
         <div className="stripe-lanes relative mt-28 flex flex-1 flex-col border-t-[6px] border-white bg-[#ffdcae] px-2 pb-3 pt-2 sm:px-4"
-             style={{ '--cat-w': `clamp(70px, min(17vw, calc((100dvh - 260px) / ${r.cats.length} * 1.15)), 140px)` }}>
+             style={{ '--cat-w': `clamp(${r.cats.length > 8 ? 52 : 70}px, min(17vw, calc((100dvh - 260px) / ${r.cats.length} * 1.15)), 140px)` }}>
           {/* เส้นชัย */}
           <div className="checker-pastel absolute bottom-0 top-0 z-10 w-3" style={{ right: 'calc(var(--cat-w) * 0.08 + 12px)' }} />
           <div className="absolute -top-[6px] z-10 -translate-y-full rounded-t-lg bg-[#ff6f91] px-2 py-0.5 text-xs font-bold text-white"

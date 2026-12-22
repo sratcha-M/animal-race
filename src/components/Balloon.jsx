@@ -7,7 +7,7 @@ import { load, save } from '../lib/storage'
 import { useMiniNet } from '../lib/useMiniNet'
 
 // สีพาสเทล น่ารัก ๆ
-const COLORS = ['#ff9ec4', '#ffd966', '#8fd3ff', '#9be8b5', '#c5a8ff', '#ffb48a', '#f7a8e0', '#7fe3da']
+const COLORS = ['#ff9ec4', '#ffd966', '#8fd3ff', '#9be8b5', '#c5a8ff', '#ffb48a', '#f7a8e0', '#7fe3da', '#ff9d9d', '#b9c6ff', '#d8ef7a', '#ffc2a1']
 const LEVELS = [0, 2, 1, 3]            // ความสูงสลับกัน ลูกโป่งจะได้ไม่ทับกัน
 const SHREDS = ['♥', '★', '✦', '♥', '★', '✦', '♥', '★', '✦', '♥']
 const CONFETTI = ['#ff9ec4', '#ffd966', '#8fd3ff', '#9be8b5', '#c5a8ff']
@@ -43,10 +43,16 @@ export default function Balloon({ players, onBack, onNet, registerHandler }) {
 
   poppedRef.current = popped; phaseRef.current = phase
   const floating = phase !== 'ready'
-  const bw = Math.min(26, 150 / Math.max(n, 1))             // ความกว้างลูกโป่ง (% ของฉาก)
+  const two = n > 8                                         // คนเยอะ: จัดสองแถว จะได้ไม่บังกัน
+  const cols = two ? Math.ceil(n / 2) : n
+  const bw = Math.min(two ? 17 : 26, 150 / Math.max(n, 1) * (two ? 1.4 : 1)) // ความกว้างลูกโป่ง (% ของฉาก)
   const geom = (i) => {
-    const bottom = floating ? 24 + LEVELS[i % 4] * 7 : 5 + LEVELS[i % 4] * 2
-    return { x: ((i + 0.5) / n) * 100, bottom, top: 100 - bottom - bw * 1.05 * 0.6 } // top = จุดกลางตัวลูกโป่ง
+    const row = two && i >= cols ? 1 : 0
+    const col = two ? i % cols : i
+    const bottom = two
+      ? (floating ? 16 + row * 33 + (col % 2) * 8 : 4 + row * 22 + (col % 2) * 2)
+      : (floating ? 24 + LEVELS[i % 4] * 7 : 5 + LEVELS[i % 4] * 2)
+    return { x: ((col + 0.5) / cols) * 100, bottom, top: 100 - bottom - bw * 1.05 * 0.6, z: two ? 2 - row : LEVELS[i % 4] } // top = จุดกลางตัวลูกโป่ง
   }
   const idxOf = (id) => alive.findIndex((p) => p.id === id)
   const left = n - popped.length
@@ -241,7 +247,7 @@ export default function Balloon({ players, onBack, onNet, registerHandler }) {
                         className="absolute block disabled:cursor-default"
                         style={{
                           left: `${isWinner ? 50 : g.x}%`, bottom: `${isWinner ? 30 : g.bottom}%`, width: `${bw}%`,
-                          transform: `translateX(-50%) scale(${isWinner ? 1.5 : 1})`, zIndex: isWinner ? 7 : 2 + (LEVELS[i % 4]),
+                          transform: `translateX(-50%) scale(${isWinner ? 1.5 : 1})`, zIndex: isWinner ? 7 : 2 + g.z,
                           transition: 'bottom 2.4s cubic-bezier(.3,.9,.4,1), left 1.1s ease-in-out, transform 1.1s cubic-bezier(.3,1.6,.5,1)',
                           cursor: clickable ? 'pointer' : 'default',
                         }}>

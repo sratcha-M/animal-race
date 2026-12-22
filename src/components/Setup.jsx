@@ -5,7 +5,7 @@ import { cleanName, nameTaken } from '../lib/name'
 
 let nextId = Date.now()
 
-export default function Setup({ players, setPlayers, onStart, onRemove, tabs = null, title = 'สัตว์น้อยวิ่งแข่ง', subtitle = 'เพิ่มผู้เล่น เลือกสัตว์ที่ชอบ แล้วลุ้นว่าใครเข้าเส้นชัยก่อน', startLabel = 'เริ่มแข่ง!', poster = null }) {
+export default function Setup({ players, setPlayers, onStart, onRemove, tabs = null, title = 'สัตว์น้อยวิ่งแข่ง', subtitle = 'เพิ่มผู้เล่น เลือกสัตว์ที่ชอบ แล้วลุ้นว่าใครเข้าเส้นชัยก่อน', startLabel = 'เริ่มแข่ง!', poster = null, howTo = [] }) {
   const [name, setName] = useState('')
   const taken = (animalId, exceptId) => players.find((p) => p.animal === animalId && p.id !== exceptId)
   const firstFree = () => ANIMALS.find((a) => !taken(a.id))?.id
@@ -75,6 +75,14 @@ export default function Setup({ players, setPlayers, onStart, onRemove, tabs = n
         </div>
         <div className="flex flex-col gap-3 p-4 sm:p-6">
           <p className="font-bold text-[#24405a]/80">{subtitle}</p>
+          {howTo.length > 0 && (
+            <details className="rounded-2xl border-[3px] border-[#24405a] bg-[#fff6e3] px-4 py-2 text-[#24405a]">
+              <summary className="cursor-pointer select-none font-bold">📖 วิธีการเล่น</summary>
+              <ol className="mt-2 list-decimal space-y-1 pb-1 pl-5 text-sm">
+                {howTo.map((t) => <li key={t}>{t}</li>)}
+              </ol>
+            </details>
+          )}
           <div className="flex gap-2">
             <input
               value={name}

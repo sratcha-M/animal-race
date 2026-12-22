@@ -5,8 +5,8 @@ import { beep, fanfare } from '../lib/sound'
 import { load, save } from '../lib/storage'
 import { useMiniNet } from '../lib/useMiniNet'
 
-const COLORS = ['#f43f5e', '#f59e0b', '#0ea5e9', '#22c55e', '#8b5cf6', '#f97316', '#ec4899', '#14b8a6']
-const DEFAULT_SLOTS = ['ล้างจาน', 'ถูบ้าน', 'ซื้อน้ำ', 'เลี้ยงขนม', 'เก็บขยะ', 'จดบันทึก', 'ถือของ', 'พักผ่อน']
+const COLORS = ['#f43f5e', '#f59e0b', '#0ea5e9', '#22c55e', '#8b5cf6', '#f97316', '#ec4899', '#14b8a6', '#6366f1', '#84cc16', '#b45309', '#64748b']
+const DEFAULT_SLOTS = ['ล้างจาน', 'ถูบ้าน', 'ซื้อน้ำ', 'เลี้ยงขนม', 'เก็บขยะ', 'จดบันทึก', 'ถือของ', 'พักผ่อน', 'กวาดพื้น', 'เช็ดโต๊ะ', 'รดน้ำ', 'ทิ้งขยะ']
 const LEVELS = 9
 const H = 300
 

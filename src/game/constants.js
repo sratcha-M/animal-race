@@ -14,7 +14,7 @@ export const ANIMALS = [
 export const animalById = (id) => ANIMALS.find((a) => a.id === id) ?? ANIMALS[0]
 
 export const MIN_PLAYERS = 2
-export const MAX_PLAYERS = 8
+export const MAX_PLAYERS = 10
 
 // ความเร็ว: สัดส่วนของสนามต่อวินาที (0.05 ≈ วิ่งจบใน ~20 วินาที) — อยากให้นานขึ้นลดเลขนี้
 export const BASE_SPEED_MIN = 0.05

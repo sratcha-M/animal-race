@@ -4,7 +4,7 @@ import { animalById } from '../game/constants'
 import { beep, fanfare } from '../lib/sound'
 import { useMiniNet } from '../lib/useMiniNet'
 
-const COLORS = ['#ff6f91', '#ffd166', '#3ec1b0', '#8ed1fc', '#c3a6ff', '#ffb38a', '#a0e3b0', '#f6a6d5']
+const COLORS = ['#ff6f91', '#ffd166', '#3ec1b0', '#8ed1fc', '#c3a6ff', '#ffb38a', '#a0e3b0', '#f6a6d5', '#ffe98a', '#9fe0e0', '#ff9d9d', '#b9c6ff']
 const SPIN_MS = 5200
 const R = 92
 const BULBS = 24
@@ -86,7 +86,8 @@ export default function Wheel({ players, onBack, onNet, registerHandler }) {
                 return <circle key={i} cx={x} cy={y} r="2.6" className={`wheel-bulb ${spinning ? 'on' : ''}`} style={{ animationDelay: `${(i % 2) * 0.25}s` }} fill={i % 2 ? '#ffd166' : '#fff'} />
               })}
             </svg>
-            <svg viewBox="0 0 200 200" className="absolute inset-0 h-full w-full" role="img" aria-label="วงล้อรายชื่อผู้เล่น"
+            <div className="absolute inset-0 overflow-hidden rounded-full">
+            <svg viewBox="0 0 200 200" className="h-full w-full" role="img" aria-label="วงล้อรายชื่อผู้เล่น"
                  style={{ transform: `rotate(${rot}deg)`, transition: spinning ? `transform ${SPIN_MS}ms cubic-bezier(.12,.6,.08,1)` : 'none' }}>
               {n >= 2 && remaining.map((p, i) => {
                 const a0 = i * slice
@@ -99,12 +100,13 @@ export default function Wheel({ players, onBack, onNet, registerHandler }) {
                   <g key={p.id}>
                     <path d={`M100 100 L${x0} ${y0} A${R} ${R} 0 ${slice > 180 ? 1 : 0} 1 ${x1} ${y1} Z`} fill={COLORS[i % COLORS.length]} stroke="#24405a" strokeWidth="1.6" />
                     <g transform={`rotate(${mid - 90} 100 100)`}>
-                      <text x="182" y="100" textAnchor="end" dominantBaseline="central" fontSize={n > 6 ? 9.5 : 11.5} fontWeight="700" fill="#24405a" fontFamily="Mali, Kanit, sans-serif">{name}</text>
+                      <text x="182" y="100" textAnchor="end" dominantBaseline="central" fontSize={n > 8 ? 8.5 : n > 6 ? 9.5 : 11.5} fontWeight="700" fill="#24405a" fontFamily="Mali, Kanit, sans-serif">{name}</text>
                     </g>
                   </g>
                 )
               })}
             </svg>
+            </div>
             {/* ดุมกลาง = ปุ่มหมุน */}
             <button onClick={n < 2 ? reset : spin} disabled={spinning}
                     className="booth-title absolute left-1/2 top-1/2 grid aspect-square w-[24%] -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-[5px] border-[#24405a] bg-white text-[6.5cqw] leading-none text-[#e0466e] shadow-[0_5px_0_#24405a] transition hover:bg-[#fff4f7] active:translate-y-[-46%] disabled:cursor-not-allowed disabled:text-[#9aa8b5]">
