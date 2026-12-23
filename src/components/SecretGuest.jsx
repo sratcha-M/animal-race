@@ -16,7 +16,7 @@ export default function SecretGuest({ g, priv, me, players, send }) {
 
   const others = players.filter((p) => p.id !== me)
   const nameOf = (id) => players.find((p) => p.id === id)?.name ?? '-'
-  const empty = !priv?.buddy && !priv?.mission && !priv?.reveal
+  const empty = !priv?.buddy && !priv?.missions?.length && !priv?.reveal
 
   return (
     <main className={`${shell} flex flex-col items-center gap-4 text-center`}>
@@ -42,12 +42,12 @@ export default function SecretGuest({ g, priv, me, players, send }) {
         </div>
       )}
 
-      {priv?.mission && (
-        <div className="t-card w-full max-w-xs p-4">
-          <div className="booth-title text-xl text-[#24405a]">Day {priv.mission.day}: {DAYS[priv.mission.day - 1]?.title}</div>
-          <p className="mt-1 font-bold text-[#24405a]">{priv.mission.text}</p>
+      {priv?.missions?.map((m) => (
+        <div key={m.day} className="t-card w-full max-w-xs p-4">
+          <div className="booth-title text-xl text-[#24405a]">Day {m.day}: {DAYS[m.day - 1]?.title}</div>
+          <p className="mt-1 font-bold text-[#24405a]">{m.text}</p>
         </div>
-      )}
+      ))}
 
       {g?.stage === 'guess' && priv?.buddy && (
         sent ? (

@@ -36,15 +36,18 @@ const DAY_LABELS = [{ k: 1, label: 'Day 1' }, { k: 2, label: 'Day 2' }, { k: 3, 
 const SECTIONS = [{ k: 'draw', label: 'จับฉลาก' }, { k: 'mission', label: 'ภารกิจ' }, { k: 'guess', label: 'ทายบัดดี้' }]
 
 // ข้อมูลส่วนตัวที่ส่งไปที่มือถือของแต่ละคนเท่านั้น (ไม่มีชื่อบัดดี้ของคนอื่น)
-export function buildPriv(pid, { map, byId, round, mission, guesses, revealed }) {
+export function buildPriv(pid, { map, byId, round, missions, guesses, revealed }) {
   const buddyId = map?.[pid]
   const buddy = buddyId ? byId[buddyId] : null
-  const text = mission ? DAYS[mission.day - 1]?.variants[mission.pick[pid]] : null
+  // ภารกิจทุกวันที่สุ่มไว้แล้ว (เก็บแยกตามวัน ไม่หายเมื่อเลือกวันอื่น)
+  const list = Object.keys(missions ?? {}).map(Number).sort((a, b) => a - b)
+    .map((d) => ({ day: d, text: DAYS[d - 1]?.variants[missions[d].pick[pid]] ?? '' }))
+    .filter((m) => m.text)
   const guessId = guesses?.[pid]
   return {
     round,
     buddy: buddy ? { name: buddy.name, animal: buddy.animal, wish: buddy.wish ?? '' } : null,
-    mission: text ? { day: mission.day, text } : null,
+    missions: list,
     reveal: revealed && buddy ? { buddy: buddy.name, guess: guessId ? byId[guessId]?.name ?? null : null, ok: guessId === buddyId } : null,
   }
 }
@@ -59,7 +62,7 @@ export default function Secret({ players, onBack, room, onNet, registerHandler, 
   // เก็บไว้ในความจำของห้องนี้เท่านั้น (ไม่บันทึกลงเครื่อง) และไม่แสดงบนจอนี้
   const [round, setRound] = useState(0)
   const [draw, setDraw] = useState(null)     // { sig, map: { คนให้: บัดดี้ } }
-  const [picks, setPicks] = useState(null)   // { sig, day, pick: { id: index ของภารกิจ } }
+  const [missions, setMissions] = useState({}) // { วัน: { sig, pick: { id: index ของภารกิจ } } }
   const [guesses, setGuesses] = useState({}) // { id: id ของคนที่ทาย }
   const [stage, setStage] = useState('draw') // draw | guess | reveal
   const [section, setSection] = useState('draw')
@@ -67,15 +70,15 @@ export default function Secret({ players, onBack, room, onNet, registerHandler, 
 
   const drawOk = Boolean(draw && draw.sig === sig)
   const map = drawOk ? draw.map : null
-  const mission = picks && picks.sig === sig ? picks : null
+  const liveMissions = Object.fromEntries(Object.entries(missions).filter(([, v]) => v.sig === sig))
   const revealed = drawOk && stage === 'reveal'
-  const ctx = { map, byId, round, mission, guesses, revealed }
+  const ctx = { map, byId, round, missions: liveMissions, guesses, revealed }
 
   // ส่งข้อมูลส่วนตัวให้มือถือแต่ละเครื่องเมื่อมีอะไรเปลี่ยน
   useEffect(() => {
     if (!send || !allPhones) return
     players.forEach((p) => send('secret-give', { to: p.id, payload: buildPriv(p.id, ctx) }))
-  }, [draw, picks, guesses, stage, round, sig]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [draw, missions, guesses, stage, round, sig]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // สถานะที่ส่งให้มือถือ: ไม่มีชื่อบัดดี้ ใช้แค่บอกขั้นตอนและรอบ
   useMiniNet({ onNet, registerHandler },
@@ -103,11 +106,14 @@ export default function Secret({ players, onBack, room, onNet, registerHandler, 
   const redraw = () => { if (window.confirm('จับฉลากใหม่? ผลเดิมและคำทายจะถูกลบ')) doDraw() }
 
   const dayInfo = DAYS[day - 1]
+  const dayRolled = Boolean(liveMissions[day])
+  // สุ่มภารกิจของวันที่เลือก: แยกเก็บตามวัน วันอื่นไม่ถูกทับ
   const rollMissions = () => {
     const pick = Object.fromEntries(players.map((p) => [p.id, randInt(dayInfo.variants.length)]))
-    setPicks({ sig, day, pick })
+    setMissions((m) => ({ ...m, [day]: { sig, pick } }))
     beep(500, 0.08, 'triangle')
   }
+  const dayOptions = DAY_LABELS.map((d) => ({ ...d, label: liveMissions[d.k] ? `${d.label} ✓` : d.label }))
 
   const guessCount = Object.keys(guesses).filter((id) => byId[id]).length
   const correct = drawOk ? players.filter((p) => guesses[p.id] && guesses[p.id] === map[p.id]).length : 0
@@ -155,13 +161,13 @@ export default function Secret({ players, onBack, room, onNet, registerHandler, 
 
         {section === 'mission' && (
           <>
-            <Choice label="วัน" options={DAY_LABELS} value={day} onChange={(d) => setDay(d)} cols={4} />
+            <Choice label="วัน" options={dayOptions} value={day} onChange={(d) => setDay(d)} cols={4} />
             <div className="t-card p-4 text-center">
               <div className="booth-title text-2xl text-[#24405a]">Day {day}: {dayInfo.title}</div>
               <p className="mt-1 font-bold text-[#24405a]/80">{dayInfo.task}</p>
             </div>
-            <BigButton onClick={rollMissions} disabled={!allPhones}>สุ่มภารกิจวันนี้</BigButton>
-            {mission && <p className="text-center font-bold text-[#1f8f80]">ส่งภารกิจของ Day {mission.day} ไปที่มือถือทุกเครื่องแล้ว</p>}
+            <BigButton onClick={rollMissions} disabled={!allPhones}>{dayRolled ? 'สุ่มภารกิจวันนี้ใหม่' : 'สุ่มภารกิจวันนี้'}</BigButton>
+            {dayRolled && <p className="text-center font-bold text-[#1f8f80]">ส่งภารกิจของ Day {day} ไปที่มือถือทุกเครื่องแล้ว (วันอื่นยังอยู่)</p>}
             <p className="text-center text-sm text-[#4f6a82]">ภารกิจของแต่ละคนจะแสดงที่มือถือของคนนั้นเท่านั้น</p>
           </>
         )}
