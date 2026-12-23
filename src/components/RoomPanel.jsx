@@ -1,10 +1,6 @@
 import { useEffect, useState } from 'react'
 import QRCode from 'qrcode'
 import { ONLINE } from '../lib/net'
-import { load, save } from '../lib/storage'
-
-// ลิงก์ Discord Webhook ที่ยอมรับ (เก็บไว้เฉพาะเบราว์เซอร์ของเจ้าของห้อง)
-const WEBHOOK_RE = /^https:\/\/(discord|discordapp)\.com\/api\/webhooks\/\d+\/[\w-]+$/
 
 // กล่อง "ชวนเพื่อนเข้าห้อง": รหัสห้อง + QR + ลิงก์ ให้เพื่อนสแกนเข้ามาเล่นจากมือถือ
 export const NOTE_MAX = 800
@@ -22,28 +18,13 @@ export default function RoomPanel({ room, guests, onOpen, onClose, note = '', on
   const copy = async () => {
     try { await navigator.clipboard.writeText(link); setCopied(true); setTimeout(() => setCopied(false), 1500) } catch { /* ignore */ }
   }
-  // ข้อความพร้อมวางในดิสคอร์ด: ข้อความของเจ้าของห้อง + รหัสห้อง + ลิงก์
+  // ข้อความพร้อมส่งต่อ: ข้อความของเจ้าของห้อง + รหัสห้อง + ลิงก์
   const shareText = [note.trim(), `รหัสห้อง ${room?.code ?? ''}`, link].filter(Boolean).join('\n\n')
   const [shared, setShared] = useState('')
-  const [hook, setHook] = useState(() => load('animal-race:discord-webhook', ''))
-  const [hookMsg, setHookMsg] = useState('')
-  const saveHook = (v) => { setHook(v.trim()); save('animal-race:discord-webhook', v.trim()) }
-  // ส่งคำโปรย รหัสห้อง และลิงก์ เข้าช่องดิสคอร์ดที่ตั้งไว้
-  const sendDiscord = async () => {
-    if (!WEBHOOK_RE.test(hook)) { setHookMsg('URL ไม่ถูกต้อง ต้องขึ้นต้นด้วย https://discord.com/api/webhooks/'); return }
-    setHookMsg('กำลังส่ง...')
-    try {
-      const res = await fetch(hook, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ content: shareText.slice(0, 2000) }) })
-      setHookMsg(res.ok ? 'ส่งเข้าดิสคอร์ดแล้ว' : `ส่งไม่สำเร็จ (รหัส ${res.status})`)
-    } catch {
-      setHookMsg('ส่งไม่สำเร็จ เบราว์เซอร์อาจบล็อกคำขอ ลองตรวจ URL หรือลองอีกครั้ง')
-    }
-    setTimeout(() => setHookMsg(''), 4000)
-  }
   const share = async () => {
     try {
       if (navigator.share) { await navigator.share({ title: 'สัตว์น้อยวิ่งแข่ง · ห้อง ' + room?.code, text: shareText }); setShared('แชร์แล้ว'); return }
-      await navigator.clipboard.writeText(shareText); setShared('คัดลอกแล้ว วางในดิสคอร์ดได้เลย')
+      await navigator.clipboard.writeText(shareText); setShared('คัดลอกแล้ว นำไปวางได้เลย')
     } catch { setShared('แชร์/คัดลอกไม่สำเร็จ ลองอีกครั้ง') }
     setTimeout(() => setShared(''), 2000)
   }
@@ -88,19 +69,8 @@ export default function RoomPanel({ room, guests, onOpen, onClose, note = '', on
                       className="mt-1 w-full rounded-lg border border-sky-200 bg-white px-2 py-1 text-sm text-slate-700 outline-none focus:border-sky-400" />
             <p className="text-xs text-slate-500">ข้อความนี้จะถูกส่งไปยังผู้เข้าร่วมทุกคน และปักไว้ด้านบนของทุกหน้า</p>
             <button onClick={share} className="mt-2 w-full rounded-lg bg-sky-500 px-3 py-2 text-sm font-semibold text-white hover:bg-sky-600">
-              {shared || 'แชร์ / คัดลอกไปดิสคอร์ด'}
+              {shared || 'แชร์ / คัดลอกลิงก์ห้อง'}
             </button>
-            <div className="mt-3">
-              <label htmlFor="discord-hook" className="text-sm font-semibold text-slate-700">Discord Webhook URL (ไม่บังคับ)</label>
-              <input id="discord-hook" type="password" value={hook} onChange={(e) => saveHook(e.target.value)} autoComplete="off"
-                     placeholder="https://discord.com/api/webhooks/..."
-                     className="mt-1 w-full rounded-lg border border-sky-200 bg-white px-2 py-1 text-xs text-slate-700 outline-none focus:border-sky-400" />
-              <p className="text-xs text-slate-500">เก็บไว้เฉพาะเบราว์เซอร์นี้ ห้ามส่งให้คนอื่น</p>
-              <button onClick={sendDiscord} disabled={!hook} className="mt-2 w-full rounded-lg bg-[#5865f2] px-3 py-2 text-sm font-semibold text-white disabled:opacity-40">
-                ส่งไปดิสคอร์ด
-              </button>
-              {hookMsg && <p className="mt-1 text-xs font-semibold text-slate-700">{hookMsg}</p>}
-            </div>
           </div>
           {!ONLINE && <p className="mt-1 text-xs text-amber-700">โหมดทดสอบ: ยังไม่ได้เชื่อม Supabase จึงเข้าได้เฉพาะแท็บอื่นในเครื่องนี้</p>}
         </div>

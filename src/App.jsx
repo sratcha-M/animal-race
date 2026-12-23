@@ -8,7 +8,6 @@ import { MINI, MINI_BY_ID } from './games'
 import { HOW_TO } from './game/howTo'
 import RoomPanel from './components/RoomPanel'
 import GuestApp from './components/GuestApp'
-import DiscordSanta from './components/DiscordSanta'
 import { load, save } from './lib/storage'
 import { ANIMALS, MAX_PLAYERS } from './game/constants'
 import { POSTERS } from './lib/aiArt'
@@ -21,9 +20,6 @@ const validPlayers = (ps) =>
 // เปิดลิงก์ที่มี ?room=CODE = เพื่อนที่เข้ามาเล่นจากมือถือ
 export default function App() {
   const code = useMemo(() => normCode(new URLSearchParams(window.location.search).get('room')), [])
-  if (new URLSearchParams(window.location.search).has('discord')) {
-    return <DiscordSanta onBack={() => { window.location.href = window.location.pathname }} />
-  }
   return code.length === ROOM_CODE_LEN ? <GuestApp code={code} /> : <HostApp />
 }
 
@@ -173,7 +169,6 @@ function HostApp() {
           tabs={<>
             <GameTabs tab={tab} setTab={setTab} />
             <RoomPanel room={room} guests={guests.length} onOpen={openHostRoom} onClose={closeHostRoom} note={note} onNote={setNote} />
-            {tab === 'secret' && <a href="?discord" className="t-btn t-ghost mx-auto mb-4 block w-full max-w-sm px-4 py-2 text-center">จับบัดดี้ส่งเข้า DM ของ Discord</a>}
           </>}
           poster={POSTERS[tab] ?? null}
           howTo={HOW_TO[tab] ?? HOW_TO.race}

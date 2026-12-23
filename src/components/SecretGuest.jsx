@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Animal from './Animal'
 import { DAYS } from './Secret'
+import ShareCard from './ShareCard'
 
 const shell = 'booth booth-bg min-h-dvh px-4 py-6'
 
@@ -10,6 +11,7 @@ export default function SecretGuest({ g, priv, me, players, send }) {
   const [pick, setPick] = useState('')
   const [sent, setSent] = useState(null)
   const round = priv?.round
+  const art = useRef(null)
 
   // จับฉลากใหม่ = เริ่มรอบใหม่ เคลียร์คำทายของรอบเดิม
   useEffect(() => { setSent(null); setPick(''); setShow(false) }, [round])
@@ -28,11 +30,16 @@ export default function SecretGuest({ g, priv, me, players, send }) {
           <div className="text-sm font-semibold text-[#1f8f80]">บัดดี้ลับของคุณ</div>
           {show ? (
             <>
-              <div className="mx-auto mt-2 w-32"><Animal animal={priv.buddy.animal} /></div>
+              <div ref={art} className="mx-auto mt-2 w-32"><Animal animal={priv.buddy.animal} /></div>
               <div className="text-3xl font-extrabold text-[#24405a]">{priv.buddy.name}</div>
               <div className="mt-2 rounded-xl bg-[#fff6e3] px-3 py-2 text-left text-sm text-[#24405a]">
                 <span className="font-bold">อยากได้: </span>{priv.buddy.wish ? <span className="whitespace-pre-wrap break-words">{priv.buddy.wish}</span> : 'ยังไม่ได้เขียน'}
               </div>
+              <ShareCard getCard={() => ({
+                title: 'บัดดี้ลับ', label: 'บัดดี้ลับของฉันคือ', name: priv.buddy.name,
+                detail: priv.buddy.wish ? `อยากได้: ${priv.buddy.wish}` : '',
+                art: art.current?.querySelector('img, svg'),
+              })} />
               <button type="button" onClick={() => setShow(false)} className="t-btn t-ghost mt-3 w-full px-4 py-2 text-sm">ซ่อน</button>
             </>
           ) : (
@@ -73,26 +80,12 @@ export default function SecretGuest({ g, priv, me, players, send }) {
           <div className={`mt-2 font-bold ${priv.reveal.ok ? 'text-[#1f8f80]' : 'text-[#e0466e]'}`}>
             {priv.reveal.guess ? `คุณทาย ${priv.reveal.guess} ${priv.reveal.ok ? '✓ ถูกต้อง!' : '✗'}` : 'คุณยังไม่ได้ทาย'}
           </div>
-          <ShareResult priv={priv} />
+          <ShareCard getCard={() => ({
+            title: 'เฉลยบัดดี้ลับ', label: 'บัดดี้จริงของฉันคือ', name: priv.reveal.buddy,
+            detail: priv.reveal.guess ? `ฉันทาย ${priv.reveal.guess} ${priv.reveal.ok ? '✓ ถูกต้อง!' : '✗'}` : '',
+          })} />
         </div>
       )}
     </main>
-  )
-}
-
-// แชร์เฉพาะผลของตัวเอง และทำได้หลังเฉลยเท่านั้น (ก่อนเฉลยแชร์แล้วจะเป็นการเปิดเผยคำตอบของคนอื่น)
-function ShareResult({ priv }) {
-  const [msg, setMsg] = useState('')
-  const r = priv.reveal
-  const share = async () => {
-    const text = `🎁 บัดดี้ลับของฉันคือ ${r.buddy}${r.guess ? ` · ฉันทาย ${r.guess} ${r.ok ? 'ถูก ✓' : 'ผิด ✗'}` : ''}`
-    try {
-      if (navigator.share) { await navigator.share({ title: 'บัดดี้ลับ', text }); setMsg('แชร์แล้ว'); return }
-      await navigator.clipboard.writeText(text); setMsg('คัดลอกแล้ว')
-    } catch { setMsg('แชร์ไม่สำเร็จ ลองอีกครั้ง') }
-    setTimeout(() => setMsg(''), 2000)
-  }
-  return (
-    <button type="button" onClick={share} className="t-btn t-yellow mt-3 w-full px-4 py-2 text-sm font-bold">{msg || 'แชร์ผลของฉัน'}</button>
   )
 }
