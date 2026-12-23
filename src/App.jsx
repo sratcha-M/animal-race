@@ -41,6 +41,8 @@ function HostApp() {
   const [room, setRoom] = useState(null) // { code }
   const [guests, setGuests] = useState([])
   const [bombNet, setBombNet] = useState(null)
+  const [note, setNote] = useState(() => load('animal-race:note', ''))
+  useEffect(() => save('animal-race:note', note), [note])
   const [miniNet, setMiniNet] = useState(null) // สถานะเกมย่อยที่ส่งให้มือถือเพื่อน (เช่น กาชาปอง)
   const handlers = useRef({})                    // ข้อความจากมือถือเพื่อน -> เกมที่กำลังเล่น
   const net = useRef(null)
@@ -116,10 +118,11 @@ function HostApp() {
       summary: screen === 'summary' ? history.map((h) => h.player.id) : null,
       bomb: screen === 'bomb' ? bombNet : null,
       mini: MINI_BY_ID[screen] ? miniNet : null,
+      note: note.slice(0, 800),
     }
     stateRef.current = s
     net.current?.send('state', s)
-  }, [room, screen, tab, players, racers, results, history, bombNet, miniNet])
+  }, [room, screen, tab, players, racers, results, history, bombNet, miniNet, note])
   useEffect(() => {
     if (!room) return
     const t = setInterval(() => stateRef.current && net.current?.send('state', stateRef.current), 2000)
@@ -164,7 +167,7 @@ function HostApp() {
           players={players} setPlayers={setPlayers} onRemove={removePlayer}
           tabs={<>
             <GameTabs tab={tab} setTab={setTab} />
-            <RoomPanel room={room} guests={guests.length} onOpen={openHostRoom} onClose={closeHostRoom} />
+            <RoomPanel room={room} guests={guests.length} onOpen={openHostRoom} onClose={closeHostRoom} note={note} onNote={setNote} />
           </>}
           poster={POSTERS[tab] ?? null}
           howTo={HOW_TO[tab] ?? HOW_TO.race}

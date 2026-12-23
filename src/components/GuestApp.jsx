@@ -12,6 +12,17 @@ import { beep } from '../lib/sound'
 
 const shell = 'booth booth-bg min-h-dvh px-4 py-6'
 
+// ข้อความจากเจ้าของห้อง (เช่น กำหนดเวลา วงเงิน) แสดงให้ทุกคนเห็น
+function NoteCard({ text }) {
+  if (!text) return null
+  return (
+    <div className="mt-4 rounded-2xl border-[3px] border-[#24405a] bg-[#fff6e3] px-4 py-3 text-left text-sm text-[#24405a]">
+      <div className="mb-1 font-bold">📢 ข้อความจากเจ้าของห้อง</div>
+      <p className="whitespace-pre-wrap break-words">{text}</p>
+    </div>
+  )
+}
+
 // หน้าจอของเพื่อนที่เข้ามาเล่นจากมือถือ: พิมพ์ชื่อ เลือกสัตว์ แล้วรอเล่นตามจอหลัก
 export default function GuestApp({ code }) {
   const me = useMemo(() => {
@@ -87,6 +98,7 @@ export default function GuestApp({ code }) {
             <h1 className="booth-title text-3xl text-[#24405a]">เข้าห้องเล่นกับเพื่อน</h1>
             <p className="mt-1 text-sm text-[#4f6a82]">{hostAlive ? 'เจอห้องแล้ว! พิมพ์ชื่อแล้วเลือกสัตว์ได้เลย' : 'กำลังหาห้อง... ให้เจ้าของห้องเปิดหน้าเกมค้างไว้'}</p>
           </div>
+          <NoteCard text={state?.note} />
           <label className="mt-5 block text-sm font-semibold text-slate-700" htmlFor="guest-name">ชื่อของคุณ</label>
           <input id="guest-name" value={name} maxLength={16} autoComplete="nickname"
                  onChange={(e) => setName(cleanName(e.target.value))}
@@ -178,6 +190,7 @@ export default function GuestApp({ code }) {
         <div className="float mx-auto mt-3 w-44"><Animal animal={mine.animal} number={mine.num} running /></div>
         <h1 className="booth-title text-3xl text-[#24405a]">{mine.name}</h1>
         <p className="mt-1 text-[#4f6a82]">เข้าห้องแล้ว! รอเจ้าของห้องเริ่มเกม</p>
+        <NoteCard text={s.note} />
         <div className="mt-4 grid grid-cols-5 gap-1.5">
           {ANIMALS.map((a) => {
             const owner = takenBy(a.id)

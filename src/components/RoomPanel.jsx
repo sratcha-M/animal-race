@@ -3,7 +3,9 @@ import QRCode from 'qrcode'
 import { ONLINE } from '../lib/net'
 
 // กล่อง "ชวนเพื่อนเข้าห้อง": รหัสห้อง + QR + ลิงก์ ให้เพื่อนสแกนเข้ามาเล่นจากมือถือ
-export default function RoomPanel({ room, guests, onOpen, onClose }) {
+export const NOTE_MAX = 800
+
+export default function RoomPanel({ room, guests, onOpen, onClose, note = '', onNote }) {
   const [qr, setQr] = useState('')
   const [copied, setCopied] = useState(false)
   const link = room ? `${window.location.origin}${window.location.pathname}?room=${room.code}` : ''
@@ -49,6 +51,13 @@ export default function RoomPanel({ room, guests, onOpen, onClose }) {
           <div className="mt-2 flex items-center justify-between gap-2 text-sm">
             <span className="font-semibold text-slate-700">เพื่อนในห้อง {guests} คน</span>
             <button onClick={onClose} className="text-[#e0466e] underline underline-offset-2">ปิดห้อง</button>
+          </div>
+          <div className="mt-3">
+            <label htmlFor="room-note" className="text-sm font-semibold text-slate-700">เขียนข้อความเพิ่มเติม ({note.length} / {NOTE_MAX} ตัวอักษร)</label>
+            <textarea id="room-note" value={note} maxLength={NOTE_MAX} rows={3} onChange={(e) => onNote?.(e.target.value)}
+                      placeholder="เช่น กำหนดเวลา หรือวงเงินสูงสุด"
+                      className="mt-1 w-full rounded-lg border border-sky-200 bg-white px-2 py-1 text-sm text-slate-700 outline-none focus:border-sky-400" />
+            <p className="text-xs text-slate-500">ข้อความนี้จะถูกส่งไปยังผู้เข้าร่วมทุกคน</p>
           </div>
           {!ONLINE && <p className="mt-1 text-xs text-amber-700">โหมดทดสอบ: ยังไม่ได้เชื่อม Supabase จึงเข้าได้เฉพาะแท็บอื่นในเครื่องนี้</p>}
         </div>
