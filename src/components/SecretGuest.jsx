@@ -6,7 +6,7 @@ import ShareCard from './ShareCard'
 const shell = 'booth booth-bg min-h-dvh px-4 py-6'
 
 // หน้าจอมือถือของบัดดี้ลับ: เห็นเฉพาะของตัวเอง (บัดดี้ ภารกิจ คำทาย ผลเฉลย)
-export default function SecretGuest({ g, priv, me, players, send }) {
+export default function SecretGuest({ g, priv, note, me, players, send }) {
   const [show, setShow] = useState(false)
   const [pick, setPick] = useState('')
   const [sent, setSent] = useState(null)
@@ -18,6 +18,11 @@ export default function SecretGuest({ g, priv, me, players, send }) {
 
   const others = players.filter((p) => p.id !== me)
   const nameOf = (id) => players.find((p) => p.id === id)?.name ?? '-'
+  // ส่วนที่ใส่ในรูปด้วย: ข้อความจากเจ้าของห้อง และภารกิจทุกวันที่สุ่มแล้ว
+  const extras = () => [
+    { heading: '📢 ข้อความจากเจ้าของห้อง', text: note?.trim() },
+    { heading: '🎯 ภารกิจ', text: priv?.missions?.map((m) => `Day ${m.day} ${DAYS[m.day - 1]?.title ?? ''}: ${m.text}`).join('\n') },
+  ].filter((s) => s.text)
   const empty = !priv?.buddy && !priv?.missions?.length && !priv?.reveal
 
   return (
@@ -39,6 +44,7 @@ export default function SecretGuest({ g, priv, me, players, send }) {
                 title: 'บัดดี้ลับ', label: 'บัดดี้ลับของฉันคือ', name: priv.buddy.name,
                 detail: priv.buddy.wish ? `อยากได้: ${priv.buddy.wish}` : '',
                 art: art.current?.querySelector('img, svg'),
+                sections: extras(),
               })} />
               <button type="button" onClick={() => setShow(false)} className="t-btn t-ghost mt-3 w-full px-4 py-2 text-sm">ซ่อน</button>
             </>
@@ -83,6 +89,7 @@ export default function SecretGuest({ g, priv, me, players, send }) {
           <ShareCard getCard={() => ({
             title: 'เฉลยบัดดี้ลับ', label: 'บัดดี้จริงของฉันคือ', name: priv.reveal.buddy,
             detail: priv.reveal.guess ? `ฉันทาย ${priv.reveal.guess} ${priv.reveal.ok ? '✓ ถูกต้อง!' : '✗'}` : '',
+            sections: extras(),
           })} />
         </div>
       )}

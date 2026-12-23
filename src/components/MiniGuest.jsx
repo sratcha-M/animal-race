@@ -6,7 +6,7 @@ import SecretGuest from './SecretGuest'
 const shell = 'booth booth-bg min-h-dvh px-4 py-6'
 
 // หน้าจอมือถือของเพื่อนในเกมย่อยแต่ละเกม: กดสั่งเกมที่จอหลัก และดูผลของตัวเอง
-export default function MiniGuest({ game, title, g, me, mine, players, send, priv }) {
+export default function MiniGuest({ game, title, g, me, mine, players, send, priv, note }) {
   const nameOf = (id) => players.find((p) => p.id === id)?.name ?? 'เพื่อน'
   const animalOf = (id) => players.find((p) => p.id === id)?.animal ?? mine.animal
   if (!g) return <Wait title={title} sub="รอจอหลักเริ่มเกม..." mine={mine} />
@@ -17,7 +17,7 @@ export default function MiniGuest({ game, title, g, me, mine, players, send, pri
 
   switch (game) {
     case 'secret':
-      return <SecretGuest g={g} priv={priv} me={me} players={players} send={send} />
+      return <SecretGuest g={g} priv={priv} note={note} me={me} players={players} send={send} />
 
     case 'wheel':
       if (g.phase === 'spin') return <Wait title="วงล้อกำลังหมุน..." sub="ลุ้นว่าลูกศรจะชี้ใคร" mine={mine} spin />

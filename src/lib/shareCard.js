@@ -40,31 +40,49 @@ async function toImage(el) {
   try { await img.decode(); return img } catch { return null }
 }
 
-export async function makeCard({ title, label, name, detail, art }) {
-  const H = detail ? 1350 : 1080 // ไม่มีรายละเอียด = การ์ดสั้นลง ไม่เหลือที่ว่าง
-  await Promise.all([document.fonts.load(font(48), 'ก'), document.fonts.load(`80px Itim`, 'ก')]).catch(() => {})
+// จัดบรรทัดของทุกส่วนก่อน เพื่อคำนวณความสูงการ์ดให้พอดีกับเนื้อหา
+function layout(ctx, blocks) {
+  return blocks.map((b) => {
+    ctx.font = b.font
+    const lines = String(b.text).split('\n').flatMap((p) => wrap(ctx, p, W - 240, Infinity))
+    return { ...b, lines }
+  })
+}
+
+export async function makeCard({ title, label, name, detail, art, sections = [] }) {
+  await Promise.all([document.fonts.load(font(48), 'ก'), document.fonts.load('80px Itim', 'ก')]).catch(() => {})
   const picture = await toImage(art)
   const c = document.createElement('canvas')
-  c.width = W; c.height = H
+  c.width = W
   const x = c.getContext('2d')
+
+  const scale = picture ? Math.min(520 / picture.width, 380 / picture.height) : 0
+  const picH = picture ? picture.height * scale : 0
+  const blocks = layout(x, [
+    { text: name, font: font(96), color: INK, lh: 110, gap: 130 },
+    ...(detail ? [{ text: detail, font: font(44, 500), color: INK, lh: 66, gap: 0 }] : []),
+    ...sections.flatMap((s) => [
+      { text: s.heading, font: font(44), color: '#1f8f80', lh: 64, gap: 50 },
+      { text: s.text, font: font(38, 500), color: INK, lh: 58, gap: 6 },
+    ]),
+  ])
+  const H = 340 + picH + blocks.reduce((sum, b) => sum + b.gap + b.lines.length * b.lh, 0) + 140
+  c.height = H // ตั้งความสูงจะล้าง canvas จึงต้องตั้งก่อนวาด
+
   x.fillStyle = '#bdeee6'; x.fillRect(0, 0, W, H)
   x.fillStyle = INK; x.beginPath(); x.roundRect(60, 76, W - 120, H - 136, 56); x.fill()
   x.fillStyle = '#ffffff'; x.beginPath(); x.roundRect(68, 68, W - 136, H - 152, 50); x.fill()
   x.textAlign = 'center'; x.fillStyle = INK
-  x.font = `80px Itim, Mali, sans-serif`; x.fillText(`🎁 ${title}`, W / 2, 200)
+  x.font = '80px Itim, Mali, sans-serif'; x.fillText(`🎁 ${title}`, W / 2, 200)
   x.fillStyle = '#1f8f80'; x.font = font(46); x.fillText(label, W / 2, 290)
+
   let y = 340
-  if (picture) {
-    const s = Math.min(520 / picture.width, 380 / picture.height)
-    x.drawImage(picture, (W - picture.width * s) / 2, y, picture.width * s, picture.height * s)
-    y += picture.height * s
-  }
-  y += 100
-  x.fillStyle = INK; x.font = font(96); 
-  for (const line of wrap(x, name, W - 240, 2)) { x.fillText(line, W / 2, y); y += 110 }
-  if (detail) {
-    x.font = font(44, 500)
-    for (const line of wrap(x, detail, W - 260, Math.max(1, Math.floor((H - 130 - y) / 66)))) { x.fillText(line, W / 2, y); y += 66 }
+  if (picture) x.drawImage(picture, (W - picture.width * scale) / 2, y, picture.width * scale, picH)
+  y += picH
+  for (const b of blocks) {
+    y += b.gap
+    x.font = b.font; x.fillStyle = b.color
+    for (const line of b.lines) { x.fillText(line, W / 2, y); y += b.lh }
   }
   return new Promise((resolve, reject) => c.toBlob((b) => (b ? resolve(b) : reject(new Error('no image'))), 'image/png'))
 }

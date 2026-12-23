@@ -188,7 +188,7 @@ function GuestRoom({ code, onNote }) {
   }
   // เกมย่อยอื่น ๆ (วงล้อ ตู้คีบ ลูกโป่ง บันไดงู ไพ่ ปาเป้า สล็อต): เพื่อนกดสั่งจากมือถือได้
   if (MINI_BY_ID[s.screen]) {
-    return <MiniGuest game={s.screen} title={MINI_BY_ID[s.screen].title} g={s.mini} me={me} mine={mine} players={s.players} priv={priv} send={(type, data) => net.current.send(type, data ?? {})} />
+    return <MiniGuest game={s.screen} title={MINI_BY_ID[s.screen].title} g={s.mini} me={me} mine={mine} players={s.players} priv={priv} note={s.note} send={(type, data) => net.current.send(type, data ?? {})} />
   }
   // แข่งวิ่ง
   if (s.screen === 'race') {
