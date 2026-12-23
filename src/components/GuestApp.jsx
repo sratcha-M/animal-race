@@ -33,6 +33,7 @@ export default function GuestApp({ code }) {
   }, [])
   const [name, setName] = useState(() => cleanName(load('animal-race:guest-name', '')))
   const [animal, setAnimal] = useState(null)
+  const [wish, setWish] = useState(() => load('animal-race:guest-wish', ''))
   const [joined, setJoined] = useState(false)
   const [state, setState] = useState(null)
   const [hostSeen, setHostSeen] = useState(0)
@@ -69,12 +70,17 @@ export default function GuestApp({ code }) {
     const n = cleanName(name).trim()
     if (!n || !animal) return
     save('animal-race:guest-name', n)
-    net.current.track({ role: 'guest', name: n, animal })
+    net.current.track({ role: 'guest', name: n, animal, wish: wish.trim() })
+    save('animal-race:guest-wish', wish.trim())
     setJoined(true)
   }
   const changeAnimal = (id) => {
     setAnimal(id)
-    if (joined) net.current.track({ role: 'guest', name: cleanName(name).trim(), animal: id })
+    if (joined) net.current.track({ role: 'guest', name: cleanName(name).trim(), animal: id, wish: wish.trim() })
+  }
+  const saveWish = (v) => {
+    setWish(v)
+    if (joined) net.current.track({ role: 'guest', name: cleanName(name).trim(), animal, wish: v.trim() })
   }
 
   // เข้าห้องแล้วขอข้อมูลส่วนตัวของเกมบัดดี้ลับ (เผื่อเข้ามาทีหลังตอนจับฉลากไปแล้ว)
@@ -120,6 +126,10 @@ export default function GuestApp({ code }) {
               )
             })}
           </div>
+          <label className="mt-5 block text-sm font-semibold text-slate-700" htmlFor="guest-wish">สิ่งที่อยากได้ <span className="font-normal text-slate-500">(ไม่บังคับ · เพื่อนที่จับบัดดี้จะเห็น)</span></label>
+          <textarea id="guest-wish" value={wish} maxLength={200} rows={2} onChange={(e) => setWish(e.target.value)}
+                    placeholder="เช่น ขนมโปรด ปากกาสี ของใช้ในออฟฟิศ"
+                    className="mt-1 w-full rounded-xl border-2 border-[#cfe9e4] bg-white px-4 py-2 text-base outline-none focus:border-[#3ec1b0]" />
           <button onClick={join} disabled={!nameOk || dupe || !animal || full}
                   className="t-btn t-yellow mt-5 w-full px-6 py-4 text-2xl font-extrabold disabled:opacity-40">
             {full ? `ห้องเต็มแล้ว (${MAX_PLAYERS} คน)` : joined && !mine ? 'กำลังเข้าห้อง...' : 'เข้าห้อง!'}
@@ -203,6 +213,12 @@ export default function GuestApp({ code }) {
           })}
         </div>
         <p className="mt-1 text-xs text-[#4f6a82]">แตะเพื่อเปลี่ยนสัตว์</p>
+        <div className="mt-5 text-left">
+          <label className="block text-sm font-semibold text-slate-700" htmlFor="guest-wish-room">สิ่งที่อยากได้ <span className="font-normal text-slate-500">(เพื่อนที่จับบัดดี้จะเห็น)</span></label>
+          <textarea id="guest-wish-room" value={wish} maxLength={200} rows={2} onChange={(e) => saveWish(e.target.value)}
+                    placeholder="เช่น ขนมโปรด ปากกาสี ของใช้ในออฟฟิศ"
+                    className="mt-1 w-full rounded-xl border-2 border-[#cfe9e4] bg-white px-4 py-2 text-base outline-none focus:border-[#3ec1b0]" />
+        </div>
         <ul className="mt-5 flex flex-wrap justify-center gap-2">
           {s.players.map((p) => (
             <li key={p.id} className={`flex items-center gap-1 rounded-full py-1 pl-1 pr-3 text-sm ring-1 ${p.id === me ? 'bg-[#ffe1e9] ring-[#24405a]/20' : 'bg-white ring-[#24405a]/20'}`}>

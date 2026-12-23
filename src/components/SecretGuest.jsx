@@ -30,6 +30,9 @@ export default function SecretGuest({ g, priv, me, players, send }) {
             <>
               <div className="mx-auto mt-2 w-32"><Animal animal={priv.buddy.animal} /></div>
               <div className="text-3xl font-extrabold text-[#24405a]">{priv.buddy.name}</div>
+              <div className="mt-2 rounded-xl bg-[#fff6e3] px-3 py-2 text-left text-sm text-[#24405a]">
+                <span className="font-bold">อยากได้: </span>{priv.buddy.wish ? <span className="whitespace-pre-wrap break-words">{priv.buddy.wish}</span> : 'ยังไม่ได้เขียน'}
+              </div>
               <button type="button" onClick={() => setShow(false)} className="t-btn t-ghost mt-3 w-full px-4 py-2 text-sm">ซ่อน</button>
             </>
           ) : (

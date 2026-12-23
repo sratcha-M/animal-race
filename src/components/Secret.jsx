@@ -43,7 +43,7 @@ export function buildPriv(pid, { map, byId, round, mission, guesses, revealed })
   const guessId = guesses?.[pid]
   return {
     round,
-    buddy: buddy ? { name: buddy.name, animal: buddy.animal } : null,
+    buddy: buddy ? { name: buddy.name, animal: buddy.animal, wish: buddy.wish ?? '' } : null,
     mission: text ? { day: mission.day, text } : null,
     reveal: revealed && buddy ? { buddy: buddy.name, guess: guessId ? byId[guessId]?.name ?? null : null, ok: guessId === buddyId } : null,
   }

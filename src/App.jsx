@@ -81,10 +81,11 @@ function HostApp() {
         if (i >= 0) {
           const cur = next[i]
           const animal = g.animal !== cur.animal && free(g.animal, g.id) ? g.animal : cur.animal
-          if (cur.name !== name || cur.animal !== animal) next = next.map((p, k) => (k === i ? { ...p, name, animal } : p))
+          const wish = String(g.wish ?? '').slice(0, 200)
+          if (cur.name !== name || cur.animal !== animal || cur.wish !== wish) next = next.map((p, k) => (k === i ? { ...p, name, animal, wish } : p))
         } else if (next.length < MAX_PLAYERS) {
           const animal = free(g.animal, g.id) ? g.animal : ANIMALS.find((a) => free(a.id, g.id))?.id
-          if (animal) next = [...next, { id: g.id, name, animal, remote: true }]
+          if (animal) next = [...next, { id: g.id, name, animal, remote: true, wish: String(g.wish ?? '').slice(0, 200) }]
         }
       }
       const same = next.length === ps.length && next.every((p, i) => p === ps[i])
@@ -112,7 +113,7 @@ function HostApp() {
     if (!room) return
     const s = {
       screen, tab,
-      players: players.map((p, i) => ({ id: p.id, name: p.name, animal: p.animal, num: i + 1 })),
+      players: players.map((p, i) => ({ id: p.id, name: p.name, animal: p.animal, num: i + 1, wish: p.wish ?? '' })),
       racers: screen === 'race' ? racers.map((p) => p.id) : null,
       race: screen === 'results' ? { ranking: results.map((r) => r.id), times: results.map((r) => Number(r.time.toFixed(2))) } : null,
       summary: screen === 'summary' ? history.map((h) => h.player.id) : null,
