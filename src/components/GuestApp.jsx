@@ -12,19 +12,30 @@ import { beep } from '../lib/sound'
 
 const shell = 'booth booth-bg min-h-dvh px-4 py-6'
 
-// ข้อความจากเจ้าของห้อง (เช่น กำหนดเวลา วงเงิน) แสดงให้ทุกคนเห็น
-function NoteCard({ text }) {
+// ข้อความจากเจ้าของห้อง (เช่น กำหนดเวลา วงเงิน) ปักไว้ด้านบนทุกหน้า ทั้งตอนเข้าห้อง รอ และระหว่างเล่น
+function NoteBar({ text }) {
   if (!text) return null
   return (
-    <div className="mt-4 rounded-2xl border-[3px] border-[#24405a] bg-[#fff6e3] px-4 py-3 text-left text-sm text-[#24405a]">
-      <div className="mb-1 font-bold">📢 ข้อความจากเจ้าของห้อง</div>
-      <p className="whitespace-pre-wrap break-words">{text}</p>
+    <div className="sticky top-0 z-40 border-b-[3px] border-[#24405a] bg-[#fff6e3] px-4 py-2 text-left text-sm text-[#24405a] shadow-sm">
+      <div className="font-bold">📢 ข้อความจากเจ้าของห้อง</div>
+      <p className="max-h-28 overflow-y-auto whitespace-pre-wrap break-words">{text}</p>
     </div>
   )
 }
 
 // หน้าจอของเพื่อนที่เข้ามาเล่นจากมือถือ: พิมพ์ชื่อ เลือกสัตว์ แล้วรอเล่นตามจอหลัก
+// ห่อหน้าเพื่อนด้วยแถบข้อความของเจ้าของห้อง เพื่อให้ปักไว้ตลอดทุกหน้า
 export default function GuestApp({ code }) {
+  const [note, setNote] = useState('')
+  return (
+    <>
+      <NoteBar text={note} />
+      <GuestRoom code={code} onNote={setNote} />
+    </>
+  )
+}
+
+function GuestRoom({ code, onNote }) {
   const me = useMemo(() => {
     let id = null
     try { id = sessionStorage.getItem('animal-race:guest-id') } catch { /* ignore */ }
@@ -46,7 +57,7 @@ export default function GuestApp({ code }) {
   useEffect(() => {
     net.current = openRoom(code, me, {
       onMessage: (m) => {
-        if (m.type === 'state') { setState(m.data); setHostSeen(Date.now()); setClosed(false) }
+        if (m.type === 'state') { setState(m.data); onNote?.(m.data.note ?? ''); setHostSeen(Date.now()); setClosed(false) }
         if (m.type === 'kick' && m.data?.id === me) setKicked(true)
         if (m.type === 'closed') setClosed(true)
         if (m.type === 'secret-give' && m.data?.to === me) setPriv(m.data.payload)
@@ -104,7 +115,6 @@ export default function GuestApp({ code }) {
             <h1 className="booth-title text-3xl text-[#24405a]">เข้าห้องเล่นกับเพื่อน</h1>
             <p className="mt-1 text-sm text-[#4f6a82]">{hostAlive ? 'เจอห้องแล้ว! พิมพ์ชื่อแล้วเลือกสัตว์ได้เลย' : 'กำลังหาห้อง... ให้เจ้าของห้องเปิดหน้าเกมค้างไว้'}</p>
           </div>
-          <NoteCard text={state?.note} />
           <label className="mt-5 block text-sm font-semibold text-slate-700" htmlFor="guest-name">ชื่อของคุณ</label>
           <input id="guest-name" value={name} maxLength={16} autoComplete="nickname"
                  onChange={(e) => setName(cleanName(e.target.value))}
@@ -200,7 +210,6 @@ export default function GuestApp({ code }) {
         <div className="float mx-auto mt-3 w-44"><Animal animal={mine.animal} number={mine.num} running /></div>
         <h1 className="booth-title text-3xl text-[#24405a]">{mine.name}</h1>
         <p className="mt-1 text-[#4f6a82]">เข้าห้องแล้ว! รอเจ้าของห้องเริ่มเกม</p>
-        <NoteCard text={s.note} />
         <div className="mt-4 grid grid-cols-5 gap-1.5">
           {ANIMALS.map((a) => {
             const owner = takenBy(a.id)

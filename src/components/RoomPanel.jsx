@@ -18,6 +18,16 @@ export default function RoomPanel({ room, guests, onOpen, onClose, note = '', on
   const copy = async () => {
     try { await navigator.clipboard.writeText(link); setCopied(true); setTimeout(() => setCopied(false), 1500) } catch { /* ignore */ }
   }
+  // ข้อความพร้อมวางในดิสคอร์ด: ข้อความของเจ้าของห้อง + รหัสห้อง + ลิงก์
+  const shareText = [note.trim(), `รหัสห้อง ${room?.code ?? ''}`, link].filter(Boolean).join('\n\n')
+  const [shared, setShared] = useState('')
+  const share = async () => {
+    try {
+      if (navigator.share) { await navigator.share({ title: 'สัตว์น้อยวิ่งแข่ง · ห้อง ' + room?.code, text: shareText }); setShared('แชร์แล้ว'); return }
+      await navigator.clipboard.writeText(shareText); setShared('คัดลอกแล้ว วางในดิสคอร์ดได้เลย')
+    } catch { setShared('แชร์/คัดลอกไม่สำเร็จ ลองอีกครั้ง') }
+    setTimeout(() => setShared(''), 2000)
+  }
 
   // ในหน้าตัวอย่างบน claude.ai (อยู่ใน iframe และยังไม่ได้เชื่อม Supabase) ห้องออนไลน์ใช้ไม่ได้ จึงซ่อนไว้
   let framed = false
@@ -57,7 +67,10 @@ export default function RoomPanel({ room, guests, onOpen, onClose, note = '', on
             <textarea id="room-note" value={note} maxLength={NOTE_MAX} rows={3} onChange={(e) => onNote?.(e.target.value)}
                       placeholder="เช่น กำหนดเวลา หรือวงเงินสูงสุด"
                       className="mt-1 w-full rounded-lg border border-sky-200 bg-white px-2 py-1 text-sm text-slate-700 outline-none focus:border-sky-400" />
-            <p className="text-xs text-slate-500">ข้อความนี้จะถูกส่งไปยังผู้เข้าร่วมทุกคน</p>
+            <p className="text-xs text-slate-500">ข้อความนี้จะถูกส่งไปยังผู้เข้าร่วมทุกคน และปักไว้ด้านบนของทุกหน้า</p>
+            <button onClick={share} className="mt-2 w-full rounded-lg bg-sky-500 px-3 py-2 text-sm font-semibold text-white hover:bg-sky-600">
+              {shared || 'แชร์ / คัดลอกไปดิสคอร์ด'}
+            </button>
           </div>
           {!ONLINE && <p className="mt-1 text-xs text-amber-700">โหมดทดสอบ: ยังไม่ได้เชื่อม Supabase จึงเข้าได้เฉพาะแท็บอื่นในเครื่องนี้</p>}
         </div>
