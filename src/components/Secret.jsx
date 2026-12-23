@@ -52,6 +52,9 @@ export function buildPriv(pid, { map, byId, round, missions, guesses, revealed }
   }
 }
 
+// ผลรอบล่าสุด จำไว้แม้ออกจากเกมแล้วกลับเข้ามา (หายเมื่อรีเฟรชหน้า) เพื่อไม่ให้จับใหม่แล้วได้ชุดเดิม
+let lastMap = null
+
 export default function Secret({ players, onBack, room, onNet, registerHandler, send }) {
   const n = players.length
   // ลายเซ็นของรายชื่อ: ถ้ามีคนเข้า/ออก การจับฉลากเดิมจะใช้ไม่ได้
@@ -94,13 +97,17 @@ export default function Secret({ players, onBack, room, onNet, registerHandler, 
     })
 
   const doDraw = () => {
-    setDraw({ sig, map: drawRing(players.map((p) => p.id), draw?.map) })
+    lastMap = drawRing(players.map((p) => p.id), lastMap)
+    // เริ่มรอบใหม่ทั้งหมด: ล้างบัดดี้ ภารกิจ และคำทายของทุกคน
+    setDraw({ sig, map: lastMap })
+    setMissions({})
     setGuesses({})
     setStage('draw')
-    setRound((r) => r + 1)
+    setDay(1)
+    setRound(Date.now())
     beep(600, 0.08, 'triangle')
   }
-  const redraw = () => { if (window.confirm('จับฉลากใหม่? ผลเดิมและคำทายจะถูกลบ')) doDraw() }
+  const redraw = () => { if (window.confirm('จับฉลากใหม่? บัดดี้ ภารกิจ และคำทายของทุกคนจะถูกล้าง แล้วเริ่มใหม่')) doDraw() }
 
   const dayInfo = DAYS[day - 1]
   const dayRolled = Boolean(liveMissions[day])
