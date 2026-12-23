@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Shell, BigButton, Choice } from './MiniShell'
-import { shuffle, randInt } from '../lib/rand'
+import { drawRing, randInt } from '../lib/rand'
 import { beep } from '../lib/sound'
 import { useMiniNet } from '../lib/useMiniNet'
 
@@ -94,10 +94,7 @@ export default function Secret({ players, onBack, room, onNet, registerHandler, 
     })
 
   const doDraw = () => {
-    const ids = shuffle(players.map((p) => p.id))
-    const m = {}
-    ids.forEach((id, i) => { m[id] = ids[(i + 1) % ids.length] }) // วงกลม: ไม่มีใครได้ตัวเอง และทุกคนได้บัดดี้ 1 คน
-    setDraw({ sig, map: m })
+    setDraw({ sig, map: drawRing(players.map((p) => p.id), draw?.map) })
     setGuesses({})
     setStage('draw')
     setRound((r) => r + 1)
@@ -154,6 +151,8 @@ export default function Secret({ players, onBack, room, onNet, registerHandler, 
               <>
                 <p className="text-center font-bold text-[#1f8f80]">ส่งบัดดี้ไปที่มือถือทุกเครื่องแล้ว</p>
                 <button type="button" onClick={redraw} className="t-btn t-ghost px-4 py-2 text-sm">จับฉลากใหม่</button>
+                <p className="text-center text-xs text-[#4f6a82]">{n === 2 ? 'มีแค่ 2 คน จึงได้กันและกันทุกครั้ง ต้องมี 3 คนขึ้นไปผลถึงจะเปลี่ยนได้'
+                    : n < 5 ? 'จับใหม่แล้วผลจะไม่ซ้ำชุดเดิม แต่คนน้อย บางคนอาจได้บัดดี้คนเดิม' : 'จับใหม่แล้ว ทุกคนจะได้บัดดี้คนใหม่'}</p>
               </>
             )}
           </>
