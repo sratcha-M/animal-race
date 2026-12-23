@@ -10,11 +10,12 @@ let sb = null
 export function newId() {
   return Math.random().toString(36).slice(2, 10)
 }
+export const ROOM_CODE_LEN = 6
 export function newRoomCode() {
   const A = 'ABCDEFGHJKMNPQRSTUVWXYZ'
-  return Array.from({ length: 4 }, () => A[Math.floor(Math.random() * A.length)]).join('')
+  return Array.from({ length: ROOM_CODE_LEN }, () => A[Math.floor(Math.random() * A.length)]).join('')
 }
-export const normCode = (s) => String(s || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4)
+export const normCode = (s) => String(s || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, ROOM_CODE_LEN)
 
 /**
  * เปิดช่องสื่อสารของห้อง

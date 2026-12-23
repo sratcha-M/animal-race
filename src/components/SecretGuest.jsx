@@ -73,8 +73,26 @@ export default function SecretGuest({ g, priv, me, players, send }) {
           <div className={`mt-2 font-bold ${priv.reveal.ok ? 'text-[#1f8f80]' : 'text-[#e0466e]'}`}>
             {priv.reveal.guess ? `คุณทาย ${priv.reveal.guess} ${priv.reveal.ok ? '✓ ถูกต้อง!' : '✗'}` : 'คุณยังไม่ได้ทาย'}
           </div>
+          <ShareResult priv={priv} />
         </div>
       )}
     </main>
+  )
+}
+
+// แชร์เฉพาะผลของตัวเอง และทำได้หลังเฉลยเท่านั้น (ก่อนเฉลยแชร์แล้วจะเป็นการเปิดเผยคำตอบของคนอื่น)
+function ShareResult({ priv }) {
+  const [msg, setMsg] = useState('')
+  const r = priv.reveal
+  const share = async () => {
+    const text = `🎁 บัดดี้ลับของฉันคือ ${r.buddy}${r.guess ? ` · ฉันทาย ${r.guess} ${r.ok ? 'ถูก ✓' : 'ผิด ✗'}` : ''}`
+    try {
+      if (navigator.share) { await navigator.share({ title: 'บัดดี้ลับ', text }); setMsg('แชร์แล้ว'); return }
+      await navigator.clipboard.writeText(text); setMsg('คัดลอกแล้ว')
+    } catch { setMsg('แชร์ไม่สำเร็จ ลองอีกครั้ง') }
+    setTimeout(() => setMsg(''), 2000)
+  }
+  return (
+    <button type="button" onClick={share} className="t-btn t-yellow mt-3 w-full px-4 py-2 text-sm font-bold">{msg || 'แชร์ผลของฉัน'}</button>
   )
 }

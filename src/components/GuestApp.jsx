@@ -53,16 +53,21 @@ function GuestRoom({ code, onNote }) {
   const [closed, setClosed] = useState(false)
   const [now, setNow] = useState(Date.now())
   const net = useRef(null)
+  const hostId = useRef(null) // id ของจอหลักจาก presence: ใช้ตรวจว่าคำสั่งมาจากเจ้าของห้องจริง
 
   useEffect(() => {
     net.current = openRoom(code, me, {
       onMessage: (m) => {
-        if (m.type === 'state') { setState(m.data); onNote?.(m.data.note ?? ''); setHostSeen(Date.now()); setClosed(false) }
-        if (m.type === 'kick' && m.data?.id === me) setKicked(true)
-        if (m.type === 'closed') setClosed(true)
-        if (m.type === 'secret-give' && m.data?.to === me) setPriv(m.data.payload)
+        const fromHost = hostId.current && m.from === hostId.current
+        if (m.type === 'state' && fromHost) { setState(m.data); onNote?.(m.data.note ?? ''); setHostSeen(Date.now()); setClosed(false) }
+        if (m.type === 'kick' && fromHost && m.data?.id === me) setKicked(true)
+        if (m.type === 'closed' && fromHost) setClosed(true)
+        if (m.type === 'secret-give' && fromHost && m.data?.to === me) setPriv(m.data.payload)
       },
-      onPeers: (ps) => { if (ps.some((p) => p.role === 'host')) setHostSeen(Date.now()) },
+      onPeers: (ps) => {
+        const h = ps.find((p) => p.role === 'host')
+        if (h) { hostId.current = h.id; setHostSeen(Date.now()) }
+      },
     })
     net.current.track({ role: 'watcher' })
     const t = setInterval(() => setNow(Date.now()), 1000)

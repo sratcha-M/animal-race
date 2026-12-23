@@ -11,7 +11,7 @@ import GuestApp from './components/GuestApp'
 import { load, save } from './lib/storage'
 import { ANIMALS, MAX_PLAYERS } from './game/constants'
 import { POSTERS } from './lib/aiArt'
-import { openRoom, newId, newRoomCode, normCode } from './lib/net'
+import { openRoom, newId, newRoomCode, normCode, ROOM_CODE_LEN } from './lib/net'
 import { cleanName, nameTaken } from './lib/name'
 
 const validPlayers = (ps) =>
@@ -20,7 +20,7 @@ const validPlayers = (ps) =>
 // เปิดลิงก์ที่มี ?room=CODE = เพื่อนที่เข้ามาเล่นจากมือถือ
 export default function App() {
   const code = useMemo(() => normCode(new URLSearchParams(window.location.search).get('room')), [])
-  return code.length === 4 ? <GuestApp code={code} /> : <HostApp />
+  return code.length === ROOM_CODE_LEN ? <GuestApp code={code} /> : <HostApp />
 }
 
 function HostApp() {
